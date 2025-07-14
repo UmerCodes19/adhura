@@ -1,0 +1,110 @@
+/* 🌧 RAIN EFFECT */
+.rain-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.raindrop {
+  position: absolute;
+  top: -10px;
+  width: 2px;
+  height: 15px;
+  background: rgba(255, 255, 255, 0.4);
+  animation: fall linear infinite;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh);
+  }
+}
+
+/* ☀️ SUNNY EFFECT */
+.sunny-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse at center, rgba(255, 217, 0, 0.3), transparent 70%);
+  pointer-events: none;
+  z-index: 10;
+  animation: pulse 7s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.4; }
+}
+
+/* 🌬 WIND EFFECT */
+.wind-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.wind-leaf {
+  position: absolute;
+  top: -30px;
+  width: 20px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  animation: drift linear infinite;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(100vw, 120vh) rotate(360deg);
+  }
+}
+.fog-blur-layer {
+  position: fixed;
+  width: 100vw;
+  height: 100vh;
+  z-index: 5;
+  pointer-events: none;
+  backdrop-filter: blur(2px);         /* Softer blur */
+  opacity: 0;
+  transition: opacity 1s ease, backdrop-filter 1s ease;
+}
+
+.blurred {
+  opacity: 1;
+  backdrop-filter: blur(2px);        /* Subtle blur */
+}
+
+
+.weather-layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.weather-layer.fade-in {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.weather-layer.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}

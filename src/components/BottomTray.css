@@ -1,0 +1,80 @@
+.bottom-tray-switcher {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  z-index: 200;
+  pointer-events: auto;
+}
+
+.tray-container {
+  position: relative;
+}
+
+.tray-wrapper {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  
+}
+
+.fade-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.fade-out {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.tray-wrapper.absolute {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+
+/* Hover Zones */
+.hover-zone {
+  position: fixed;
+  bottom: 0;
+  width: 100px;
+  height: 60px;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.hover-zone.left {
+  left: 0;
+}
+
+.hover-zone.right {
+  right: 0;
+}
+
+.hover-label {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  font-size: 0.9rem;
+  color: white;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 6px 12px;
+  border-radius: 20px;
+  pointer-events: none;
+}
+
+.hover-zone:hover .hover-label {
+  opacity: 1;
+  pointer-events: auto;
+  
+}
+
+/* Hide hover zones on mobile */
+@media (max-width: 768px) {
+  .hover-zone {
+    display: none;
+  }
+}

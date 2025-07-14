@@ -1,0 +1,164 @@
+.task-item {
+  border-radius: 14px;
+  padding: 20px;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+}
+
+.task-item:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.25);
+}
+
+.task-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.task-category-marker {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 10px;
+}
+
+.task-title {
+  flex: 1;
+  margin: 0;
+  font-size: 1.1rem;
+  color: white;
+}
+
+.task-priority {
+  display: flex;
+  align-items: center;
+  margin-left: 10px;
+  opacity: 0.9;
+}
+
+.task-progress-container {
+  position: relative;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 10px 0 15px;
+}
+
+.task-progress-bar {
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+.progress-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 0.75rem;
+  color: white;
+  font-weight: 500;
+}
+
+.task-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.task-deadline {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.details-arrow {
+  transition: transform 0.3s ease;
+}
+
+.task-item:hover .details-arrow {
+  transform: translateX(4px);
+}
+
+/* Action buttons on hover */
+.task-actions {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+  transform: translateY(100%);
+  transition: transform 0.3s ease;
+}
+
+.task-item:hover .task-actions {
+  transform: translateY(0);
+}
+
+.action-button {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.action-button:hover {
+  color: white;
+  transform: scale(1.1);
+}
+
+.delete-button:hover {
+  color: #ef4444;
+}
+
+.progress-controls {
+  flex: 1;
+  margin-left: 20px;
+}
+
+.progress-controls input {
+  width: 100%;
+  cursor: pointer;
+}
+
+/* Mobile optimization */
+@media (max-width: 600px) {
+  .task-item {
+    padding: 14px;
+  }
+
+  .task-title {
+    font-size: 1rem;
+  }
+
+  .task-meta {
+    font-size: 0.75rem;
+  }
+
+  .task-progress-container {
+    height: 14px;
+  }
+
+  .progress-text {
+    font-size: 0.65rem;
+  }
+
+  .task-actions {
+    padding: 10px 12px;
+  }
+}

@@ -1,0 +1,226 @@
+
+.split-button-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  cursor: pointer;
+  transition: gap 0.5s ease;
+  margin-top: 10px;
+  margin-bottom: 60px;
+  position: relative;
+  perspective: 800px;
+}
+
+.split-button-container.joined {
+  gap: 0;
+}
+
+/* Shared button piece styles */
+.split-piece {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  padding: 16px 40px;
+  font-size: 1.25rem;
+  border: none;
+  user-select: none;
+  border-radius: 12px;
+  transition: all 0.4s ease;
+  text-shadow: 0 0 6px rgba(255, 255, 120, 0.4);
+  box-shadow:
+    inset 0 0 12px rgba(255, 215, 0, 0.07),
+    0 6px 14px rgba(0, 0, 0, 0.4);
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+/* Left piece: notch on right */
+.split-piece.left {
+  clip-path: polygon(
+    0 0, 90% 0, 80% 45%, 80% 50%, 80% 55%, 90% 100%, 0 100%
+  );
+}
+
+/* Right piece: bump on left */
+.split-piece.right {
+  clip-path: polygon(10% 0, 100% 0, 100% 100%, 10% 100%, 0 50%);
+  margin-left: -32px;
+}
+
+/* Glow when joined */
+.split-button-container.joined .split-piece {
+  background: linear-gradient(135deg, rgba(255, 200, 0, 0.3), rgba(255, 200, 0, 0.1));
+  text-shadow: 0 0 10px rgba(255, 255, 150, 0.9);
+  box-shadow:
+    inset 0 0 25px rgba(255, 215, 0, 0.4),
+    0 0 30px rgba(255, 215, 0, 0.5),
+    0 0 80px rgba(255, 215, 0, 0.4),
+    0 8px 24px rgba(0, 0, 0, 0.6);
+  transform: translateY(-6px) scale(1.03);
+}
+
+/* Pulsing aura on hover when joined */
+.split-button-container.joined:hover .split-piece {
+  animation: pulseAura 1.4s ease-in-out infinite;
+}
+
+@keyframes pulseAura {
+  0% {
+    box-shadow:
+      inset 0 0 25px rgba(255, 215, 0, 0.4),
+      0 0 30px rgba(255, 215, 0, 0.4),
+      0 0 60px rgba(255, 215, 0, 0.3);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 40px rgba(255, 215, 0, 0.6),
+      0 0 60px rgba(255, 215, 0, 0.6),
+      0 0 90px rgba(255, 215, 0, 0.5);
+  }
+  100% {
+    box-shadow:
+      inset 0 0 25px rgba(255, 215, 0, 0.4),
+      0 0 30px rgba(255, 215, 0, 0.4),
+      0 0 60px rgba(255, 215, 0, 0.3);
+  }
+}
+
+/* Floating hover animation BEFORE join */
+
+.split-piece {
+  animation: buttonFloat 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes buttonFloat {
+  0% {
+    transform: translateY(0px);
+  }
+  100% {
+    transform: translateY(-4px);
+  }
+}
+
+
+
+/* SHATTER EFFECT */
+.split-button-container.shatter {
+  animation: screenShatter 5s forwards ease-in;
+  pointer-events: none;
+  filter: brightness(1.5) saturate(1.2);
+}
+
+.split-button-container.shatter .split-piece {
+  animation: glassBreak 0.8s ease-out forwards;
+  opacity: 0;
+}
+
+/* Fracturing & exploding glass motion */
+@keyframes glassBreak {
+  0% {
+    transform: translateY(-4px) rotate(0deg);
+    opacity: 1;
+  }
+  25% {
+    opacity: 1;
+  }
+  50% {
+  }
+  70% {
+  }
+  100% {
+   
+    opacity: 0;
+  }
+}
+
+/* Optional screen flash/fade */
+@keyframes screenShatter {
+  0% {
+    transform: scale(1);
+    filter: blur(0px) brightness(1);
+  }
+  50% {
+    transform: scale(1.01);
+    filter: blur(2px) brightness(2);
+  }
+  100% {
+    transform: scale(0.95);
+    filter: blur(10px) brightness(0);
+    opacity: 0;
+  }
+}
+
+
+
+/* GLASS CRACK SHARD STYLE */
+.shard {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.0);
+  border-radius: 1px;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+  animation: explodeShard 2s ease-out forwards;
+  transform: translate(-50%, -50%) rotate(0deg);
+  z-index: 10;
+}
+
+@keyframes explodeShard {
+  to {
+    transform: 
+      translate(
+        calc(-50% + (var(--i) * 4px - 50px)), 
+        calc(-50% + ((25 - var(--i)) * 3px - 40px))
+      )
+      rotate(calc(1080deg * var(--i) / 25));
+    opacity: 0;
+    background: rgba(255, 255, 255, 0);
+  }
+}
+
+
+/* Optional crack overlay image */
+.split-button-container.shatter::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('https://static.vecteezy.com/system/resources/thumbnails/050/738/112/small_2x/glass-cracks-pattern-for-graphic-design-png.png'); /* sample transparent crack PNG */
+  background-size: cover;
+  opacity: 1;
+  z-index: 5;
+  animation: crackFlash 0.8s ease-out forwards;
+}
+
+@keyframes crackFlash {
+  0% { opacity: 0; }
+  30% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+
+
+
+@media (max-width: 600px) {
+  .split-button-container {
+    flex-direction: row; /* ✅ force side-by-side */
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 150px;
+    margin-bottom: 60px;
+  }
+
+  .split-piece {
+    padding: 12px 20px;
+    font-size: 1rem;
+    clip-path: none !important;
+    border-radius: 10px;
+    width: auto;
+  }
+
+  .split-piece.right {
+    margin-left: 0;
+  }
+}

@@ -1,0 +1,229 @@
+/* components/TaskManager/TaskTabs.module.css */
+.taskTabsScroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  align-items: center;
+  scrollbar-width: none; /* Firefox */
+}
+
+.taskTabsScroll::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge */
+}
+
+
+.taskTab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  cursor: pointer;
+  color: white;
+  transition: 0.3s ease;
+
+  /* Glassmorphism base */
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(
+    to right bottom,
+    color-mix(in srgb, var(--tab-color, #6366f1) 12%, rgba(255, 255, 255, 0.08)),
+    color-mix(in srgb, var(--tab-color, #6366f1) 5%, rgba(255, 255, 255, 0.04))
+  );
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.taskTab[data-isdefault="true"] {
+  background: linear-gradient(
+    to right bottom,
+    rgba(255, 215, 0, 0.12),
+    rgba(255, 215, 0, 0.05)
+  );
+}
+
+/* Active tab gets slightly more tint, but no border color change */
+.taskTab.active {
+  background: linear-gradient(
+    to right bottom,
+    color-mix(in srgb, var(--tab-color, #6366f1) 18%, rgba(255, 255, 255, 0.10)),
+    color-mix(in srgb, var(--tab-color, #6366f1) 10%, rgba(255, 255, 255, 0.06))
+  );
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.2),
+    0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.taskTab.active[data-isdefault="true"] {
+  background: linear-gradient(
+    to right bottom,
+    rgba(255, 215, 0, 0.2),
+    rgba(255, 215, 0, 0.1)
+  );
+}
+
+.tabIcon {
+  margin-right: 8px;
+  font-size: 1.1rem;
+}
+
+.tabName {
+  margin-right: 6px;
+}
+
+/* Delete button inside tab */
+.deleteTabButton {
+  background: none;
+  border: none;
+  color: inherit;
+  opacity: 0;
+  transition: 0.2s ease;
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+
+.taskTab:hover .deleteTabButton {
+  opacity: 0.6;
+}
+
+.taskTab:hover .deleteTabButton:hover {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* + Button right-aligned */
+.addTabButton {
+  width: 30px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: 0.3s ease;
+  flex-shrink: 0;
+   font-size: 1.2rem;
+  font-weight: bold;
+}
+
+
+.addTabButton:hover {
+  background: rgba(255,255,255,0.2);
+  transform: scale(1.1);
+}
+
+
+
+/* Rest of your existing modal styles... */
+
+.addTabModal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.95);
+  padding: 24px;
+  border-radius: 16px;
+  z-index: 100;
+  width: 300px;
+  background: rgba(40, 40, 50, 0.85);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  animation: fadeInPop 0.35s ease forwards;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@keyframes fadeInPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.addTabModal h4 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: white;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* Input Fields */
+.addTabModal input,
+.addTabModal select {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: white;
+  font-size: 0.95rem;
+  transition: 0.2s ease;
+}
+
+.addTabModal input:focus,
+.addTabModal select:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Tab Options Row */
+.tabOptionsRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.tabOptionsRow label {
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.8);
+  flex: 1;
+}
+
+.tabOptionsRow input[type="color"] {
+  width: 50px;
+  height: 50px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Buttons (optional if you have Save/Cancel buttons) */
+.modalButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.modalButtons button {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.modalButtons button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}

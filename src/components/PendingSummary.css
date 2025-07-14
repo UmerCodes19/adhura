@@ -1,0 +1,39 @@
+.pending-summary-container {
+  padding: 12px 20px;
+  color: white;
+}
+
+.pending-summary-bar {
+  margin-bottom: 10px;
+}
+
+.pending-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-preview {
+  background: rgba(255, 255, 255, 0.05);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.task-progress {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  margin-top: 4px;
+}
+
+.task-progress > div {
+  height: 100%;
+  background: gold;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.no-task-msg {
+  opacity: 0.7;
+  font-size: 0.9rem;
+}

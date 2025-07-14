@@ -1,0 +1,110 @@
+.quote-settings {
+  color: white;
+}
+
+.quote-mode-buttons {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.quote-mode-buttons button {
+  padding: 6px 12px;
+  border: none;
+  background: rgba(255,255,255,0.08);
+  color: white;
+  cursor: pointer;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.quote-mode-buttons .active {
+  background: gold;
+  color: black;
+  font-weight: bold;
+  box-shadow: 0 4px 14px rgba(255,215,0,0.3);
+}
+
+.quote-form {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quote-form input {
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: white;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.quote-form input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.quote-form button {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border: none;
+  background: gold;
+  color: black;
+  font-weight: bold;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.quote-form button:hover {
+  background: #f6e05e;
+  transform: scale(1.05);
+}
+
+.quote-list {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.quote-item {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 10px 12px;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: transform 0.2s ease;
+}
+
+.quote-item:hover {
+  transform: scale(1.01);
+  box-shadow: 0 4px 10px rgba(255,215,0,0.2);
+}
+
+.quote-item p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: white;
+}
+
+.quote-item strong {
+  color: gold;
+}
+
+.quote-item button {
+  background: rgba(0, 0, 0, 0.5);
+  border: none;
+  color: white;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.quote-item button:hover {
+  background: red;
+}

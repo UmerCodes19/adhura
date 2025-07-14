@@ -1,0 +1,144 @@
+/* components/TaskManager/TaskDetails.module.css */
+.taskDetailsContainer {
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  color: white;
+}
+
+.taskDetailsHeader {
+  display: flex;
+  align-items: center;
+  margin-bottom: 30px;
+  position: relative;
+}
+
+.backButton {
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.backButton:hover {
+  color: var(--primary-color);
+  transform: translateX(-3px);
+}
+
+.taskDetailsHeader h2 {
+  margin: 0 auto;
+}
+
+.detailActions {
+  display: flex;
+  gap: 10px;
+}
+
+.taskDetailsContent {
+  display: grid;
+  gap: 30px;
+}
+
+.taskMetaInfo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.metaItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+
+.taskDescription {
+  line-height: 1.6;
+}
+
+.taskProgressSection {
+  margin: 20px 0;
+}
+
+.progressBarContainer {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.progressBarFill {
+  height: 100%;
+  background: var(--primary-color);
+  transition: width 0.5s ease;
+}
+
+.taskSubmissions h4 {
+  margin-bottom: 15px;
+}
+
+.submissionList {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 15px;
+}
+
+.submissionItem {
+  padding: 15px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.submissionHeader {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  margin-bottom: 8px;
+  opacity: 0.8;
+}
+
+.submissionText {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.addSubmission {
+  margin-top: 30px;
+}
+
+.addSubmission textarea {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: white;
+  margin-bottom: 10px;
+  resize: vertical;
+  min-height: 100px;
+}
+
+.taskEditForm {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  border-radius: 12px;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}

@@ -1,0 +1,109 @@
+.wallpaper-settings {
+  color: white;
+}
+
+.wallpaper-options {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.wallpaper-options button {
+  padding: 6px 12px;
+  border: none;
+  background: rgba(255,255,255,0.08);
+  color: white;
+  cursor: pointer;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.wallpaper-options .active {
+  background: gold;
+  color: black;
+  font-weight: bold;
+  box-shadow: 0 4px 14px rgba(255,215,0,0.3);
+}
+
+.section h4 {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.7);
+}
+
+.img-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0 20px;
+}
+
+.img-row img {
+  width: 100px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.3s;
+}
+
+.img-row img:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(255,215,0,0.3);
+}
+
+
+.upload-btn {
+  display: inline-block;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: white;
+  font-weight: 500;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 12px;
+}
+.upload-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  transform: scale(1.05);
+}
+
+
+.img-wrapper {
+  position: relative;
+  display: inline-block;
+  margin: 6px;
+}
+
+.img-wrapper img {
+  width: 100px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.img-wrapper img:hover {
+  transform: scale(1.05);
+}
+
+.remove-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  border: none;
+  color: white;
+  padding: 2px 6px;
+  font-size: 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.remove-btn:hover {
+  background: red;
+}
+

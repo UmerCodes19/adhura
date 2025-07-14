@@ -1,0 +1,19 @@
+.puzzle-piece {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  color: white;
+  padding: 20px 30px;
+  font-weight: bold;
+  font-size: 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  cursor: grab;
+  transition: all 0.3s ease;
+  user-select: none;
+  z-index: 20;
+}
+
+.puzzle-piece.snapped {
+  box-shadow: 0 0 20px 5px #ffcc00;
+  background-color: rgba(255, 255, 0, 0.1);
+}
