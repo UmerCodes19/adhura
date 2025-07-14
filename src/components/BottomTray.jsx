@@ -8,6 +8,9 @@ function BottomTray(props) {
   const [transitioning, setTransitioning] = useState(false);
   const [prevView, setPrevView] = useState(null);
   const touchStartX = useRef(null);
+const touchEndX = useRef(null); // ADD THIS
+
+  
 
   const handleSwitch = (view) => {
     if (view === activeView || transitioning) return;
@@ -24,19 +27,23 @@ function BottomTray(props) {
   };
 
   const handleTouchEnd = (e) => {
-    if (touchStartX.current === null) return;
-    const delta = touchStartX.current - touchEndX.current;
-const threshold = 80; // minimum px to count as a swipe
+  if (touchStartX.current === null) return;
+  touchEndX.current = e.changedTouches[0].clientX; // FIX THIS
 
-if (Math.abs(delta) >= threshold) {
-  if (delta > 0) {
-    setViewMode("music"); // left swipe
-  } else {
-    setViewMode("tasks"); // right swipe
+  const delta = touchStartX.current - touchEndX.current;
+  const threshold = 50;
+
+  if (Math.abs(delta) >= threshold) {
+    if (delta > 0) {
+      handleSwitch("music"); // swipe left
+    } else {
+      handleSwitch("tasks"); // swipe right
+    }
   }
-}
 
-  };
+  touchStartX.current = null;
+  touchEndX.current = null;
+};
 
   useEffect(() => {
     const handleKey = (e) => {
