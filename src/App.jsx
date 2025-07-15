@@ -20,6 +20,7 @@ import {
   deleteDoc,
   doc,
 } from 'firebase/firestore';
+
 import {
   onAuthStateChanged,
   getRedirectResult,
@@ -34,55 +35,57 @@ function App() {
   const [quoteMode, setQuoteMode] = useState('default');
   const [personalQuotes, setPersonalQuotes] = useState([]);
 
+  const [user, setUser] = useState(null);
+  const [userId, setUserId] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
   const [tasks, setTasks] = useState([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
-  const [userId, setUserId] = useState(null);
-  const [user, setUser] = useState(null);
 
-  // 🧠 Listen to login/logout
+  // ✅ Auth flow & redirect support
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => {
+    const unsubscribe = onAuthStateChanged(auth, (u) => {
       if (u) {
         setUser(u);
         setUserId(u.uid);
-        console.log('[Auth] Logged in:', u.uid);
+        console.log('[Auth] Logged in:', u.email);
       } else {
         setUser(null);
-        setUserId('demo-user'); // fallback user
+        setUserId('demo-user');
         console.log('[Auth] Guest mode');
       }
+      setAuthChecked(true);
     });
 
-    // 🔁 Handle mobile redirect login
     getRedirectResult(auth)
       .then((result) => {
         if (result?.user) {
-          console.log('[Redirect] Login successful');
+          console.log('[Redirect] Login success:', result.user.email);
           setUser(result.user);
           setUserId(result.user.uid);
         }
       })
-      .catch((err) => console.error('[Redirect] Login error:', err));
+      .catch((err) => {
+        console.error('[Redirect] Login failed:', err.message);
+      });
 
-    return () => unsub();
+    return () => unsubscribe();
   }, []);
 
-  // 🔄 Fetch tasks when userId is ready
+  // ✅ Fetch tasks from Firestore
   useEffect(() => {
     if (!userId) return;
 
     const fetchTasks = async () => {
       try {
-        const querySnapshot = await getDocs(
-          collection(db, 'users', userId, 'tasks')
-        );
+        const querySnapshot = await getDocs(collection(db, 'users', userId, 'tasks'));
         const fetched = querySnapshot.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
         }));
         setTasks(fetched);
       } catch (err) {
-        console.error('[Firestore] Fetch error:', err);
+        console.error('[Firestore] Fetch tasks failed:', err);
       } finally {
         setLoadingTasks(false);
       }
@@ -107,7 +110,7 @@ function App() {
     setTasks((prev) => prev.filter((t) => t.id !== id));
   };
 
-  // 🔓 Login trigger
+  // ✅ Login handler
   const handleLogin = () => {
     const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
     isMobile
@@ -115,12 +118,21 @@ function App() {
       : signInWithPopup(auth, provider);
   };
 
-  // 🔒 Logout trigger
+  // ✅ Logout handler
   const handleLogout = () => {
     signOut(auth);
     setUser(null);
     setUserId('demo-user');
   };
+
+  // 🧠 Wait for Firebase before rendering UI
+  if (!authChecked) {
+    return (
+      <div className="loading-screen">
+        <p>Loading...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="home-container">
@@ -152,17 +164,18 @@ function App() {
         </div>
       </div>
 
-      {/* 🧠 Optional login buttons */}
-      {!user && (
-        <button onClick={handleLogin} className="primary-button">
-          Sign in with Google
-        </button>
-      )}
-      {user && (
-        <button onClick={handleLogout} className="secondary-button">
-          Logout ({user.displayName})
-        </button>
-      )}
+      {/* 🔐 Auth Buttons */}
+      <div style={{ textAlign: 'center', marginTop: '1rem' }}>
+        {!user ? (
+          <button onClick={handleLogin} className="primary-button">
+            Sign in with Google
+          </button>
+        ) : (
+          <button onClick={handleLogout} className="secondary-button">
+            Logout ({user.displayName})
+          </button>
+        )}
+      </div>
 
       <BottomTray
         tasks={tasks}
