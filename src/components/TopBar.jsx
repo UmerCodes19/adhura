@@ -32,13 +32,13 @@ function TopBar({
     return () => unsub();
   }, []);
 
-  const handleLogin = () => {
+ const handleLogin = () => {
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
   if (isMobile) {
-    signInWithRedirect(auth, provider);
+    signInWithRedirect(auth, provider); // ✅ Works on mobile
   } else {
-    signInWithPopup(auth, provider).catch((err) => {
-      console.error("Login error:", err);
-    });
+    signInWithPopup(auth, provider);
   }
 };
 
