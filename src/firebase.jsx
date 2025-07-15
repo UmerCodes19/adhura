@@ -2,12 +2,13 @@
 import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
+import { getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCK518PPV37kM4jFlNVJvtIA1JYoXlc7FU",
   authDomain: "adhura-1d1ac.firebaseapp.com",
   projectId: "adhura-1d1ac",
-  storageBucket: "adhura-1d1ac.firebasestorage.app",
+storageBucket: "adhura-1d1ac.appspot.com", // ✅ fix this
   messagingSenderId: "718240764138",
   appId: "1:718240764138:web:21230913a856ff02a08793"
 };
@@ -16,4 +17,6 @@ const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
 const db = getFirestore(app); 
 
+export const storage = getStorage(app);
 export { auth, provider, signInWithPopup, signOut, db };
+

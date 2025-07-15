@@ -1,17 +1,13 @@
-// components/TaskManager/TaskItem.jsx
-import { useState } from 'react';
-import { FiTrash2, FiChevronRight, FiAward } from 'react-icons/fi';
+import { FiTrash2, FiChevronRight } from 'react-icons/fi';
 import './TaskItem.css';
 
 const TaskItem = ({ task, onSelect, onDelete }) => {
-  const [hovered, setHovered] = useState(false);
-  const tabColor = task.tab?.color || '#6366f1';
-
+  const tabColor = task.tab?.color || '#facc15'; // Default gold
   const priorityColor = {
     high: '#ef4444',
     medium: '#f59e0b',
     low: '#10b981',
-  }[task.priority];
+  }[task.priority] || '#9ca3af'; // Fallback gray
 
   const deadlineText = task.deadline
     ? new Date(task.deadline).toLocaleString(undefined, {
@@ -21,46 +17,40 @@ const TaskItem = ({ task, onSelect, onDelete }) => {
     : 'No deadline';
 
   return (
-    <div 
-      className="task-item"
+    <div
+      className="task-item-new"
       onClick={onSelect}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      style={{
+        backgroundColor: `${tabColor}22`, // transparent tint
+        border: `1px solid ${priorityColor}`, // border by priority
+      }}
     >
-      <div className="task-header">
-        <span className="task-category-marker" style={{ backgroundColor: tabColor }} />
-        <h4 className="task-title">{task.title}</h4>
-        <div className="task-priority" style={{ color: priorityColor }}>
-          <FiAward size={14} />
+      <div className="task-top">
+        <div className="task-title-box">
+          <h4 className="task-title-text">{task.title}</h4>
+          <span className="task-deadline">{deadlineText}</span>
         </div>
+        <button
+          className="task-delete-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete();
+          }}
+        >
+          <FiTrash2 size={15} />
+        </button>
       </div>
 
-      <div className="task-progress-container">
-        <div 
-          className="task-progress-bar"
-          style={{ width: `${task.progress}%`, backgroundColor: tabColor }}
-        />
-        <span className="progress-text">{task.progress}%</span>
-      </div>
-
-      <div className="task-meta">
-        <span className="task-deadline">{deadlineText}</span>
-        <FiChevronRight className="details-arrow" />
-      </div>
-
-      {hovered && (
-        <div className="task-actions">
-          <button
-            className="action-button delete-button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
-          >
-            <FiTrash2 size={15} />
-          </button>
+      <div className="task-bottom">
+        <div className="task-progress-bar">
+          <div
+            className="task-fill"
+            style={{ width: `${task.progress}%`, backgroundColor: tabColor }}
+          ></div>
         </div>
-      )}
+        <span className="task-progress-text">{task.progress}%</span>
+        <FiChevronRight className="chevron" />
+      </div>
     </div>
   );
 };

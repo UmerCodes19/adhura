@@ -35,15 +35,18 @@ const TaskTabs = ({ tabs, activeTab, onTabChange, onAddTab, onDeleteTab }) => {
             <span className="tabIcon">{tab.icon}</span>
             <span className="tabName">{tab.name}</span>
             {tab.id !== 'default' && (
-              <button
-                className="deleteTabButton"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDeleteTab(tab.id);
-                }}
-              >
-                <FiX size={12} />
-              </button>
+              <span
+  className="deleteTabButton"
+  role="button"
+  tabIndex={0}
+  onClick={(e) => {
+    e.stopPropagation();
+    onDeleteTab(tab.id);
+  }}
+>
+  <FiX size={12} />
+</span>
+
             )}
           </button>
         ))}

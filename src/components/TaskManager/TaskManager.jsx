@@ -5,58 +5,144 @@ import TaskTabs from './TaskTabs';
 import TaskList from './TaskList';
 import TaskDetails from './TaskDetails';
 import { FiPlus } from 'react-icons/fi';
+import { auth, provider } from '../../firebase';
+import { signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
+import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
+import { db } from '../../firebase'; // make sure this is correct
+
+import useTasks from '../../hooks/useTasks';
 import './TaskManager.css';
 
 
 
 const TaskManager = () => {
-  const [tasks, setTasks] = useState([]);
+  const [user, setUser] = useState(null);
+  const [tabsLoadedFromFirestore, setTabsLoadedFromFirestore] = useState(false);
+
   const [tabs, setTabs] = useState([
-    { id: 'default', name: 'All Tasks', color: '#6366f1', icon: '📝' },
+    { id: 'default', name: 'All Tasks', color: '#f1d763ff', icon: '📝' },
   ]);
   const [activeTab, setActiveTab] = useState('default');
   const [showModal, setShowModal] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
   const [viewMode, setViewMode] = useState('list');
 
+  const [tasks, saveTasks] = useTasks(user);
+
+  
   useEffect(() => {
-    const savedTasks = localStorage.getItem('adhura-tasks');
+  if (!user) return;
+
+  const userDoc = doc(db, 'users', user.uid, 'data', 'tabs');
+  const unsubscribe = onSnapshot(userDoc, (docSnap) => {
+    if (docSnap.exists()) {
+      const firestoreTabs = docSnap.data()?.tabs || [];
+      console.log('[Firestore Tabs]', firestoreTabs);
+      setTabs([{ id: 'default', name: 'All Tasks', color: '#f1d763ff', icon: '📝' }, ...firestoreTabs]);
+      setTabsLoadedFromFirestore(true); // ✅ mark that we just loaded
+    } else {
+      console.log('[Firestore Tabs] Document does not exist yet');
+      setTabsLoadedFromFirestore(true); // still mark as loaded
+    }
+  });
+
+  return () => unsubscribe();
+}, [user]);
+
+
+useEffect(() => {
+  if (!tabsLoadedFromFirestore) return; // ✅ only save when ready
+
+  localStorage.setItem('adhura-tabs', JSON.stringify(tabs));
+
+  if (user) {
+    const userDoc = doc(db, 'users', user.uid, 'data', 'tabs');
+    const userTabs = tabs.filter(tab => tab.id !== 'default');
+    setDoc(userDoc, { tabs: userTabs });
+  }
+}, [tabs, user, tabsLoadedFromFirestore]);
+
+
+  // Firebase Auth state
+ useEffect(() => {
+  const unsub = onAuthStateChanged(auth, (u) => {
+    if (u) {
+      console.log('[Auth] Logged in as', u.uid);
+      setUser(u);
+    } else {
+      console.log('[Auth] Not logged in');
+      setUser(null);
+    }
+  });
+  return () => unsub();
+}, []);
+
+
+  // Local storage fallback for tabs only
+useEffect(() => {
+  if (!user && !tabsLoadedFromFirestore) {
     const savedTabs = localStorage.getItem('adhura-tabs');
-    if (savedTasks) setTasks(JSON.parse(savedTasks));
     if (savedTabs) setTabs(JSON.parse(savedTabs));
-  }, []);
+  }
+}, [user, tabsLoadedFromFirestore]);
+
 
   useEffect(() => {
-    localStorage.setItem('adhura-tasks', JSON.stringify(tasks));
     localStorage.setItem('adhura-tabs', JSON.stringify(tabs));
-  }, [tasks, tabs]);
+  }, [tabs]);
+
+  const handleLogin = async () => {
+    await signInWithPopup(auth, provider);
+  };
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    setUser(null);
+  };
 
   const addTask = (newTask) => {
-    setTasks([...tasks, { ...newTask, id: Date.now(), progress: 0 }]);
+    const updated = [...tasks, { ...newTask, id: Date.now(), progress: 0 }];
+    saveTasks(updated);
     setShowModal(false);
   };
 
   const updateTask = (updatedTask) => {
-    setTasks(tasks.map((t) => (t.id === updatedTask.id ? updatedTask : t)));
+    const updated = tasks.map((t) => (t.id === updatedTask.id ? updatedTask : t));
+    saveTasks(updated);
     setViewMode('list');
   };
 
   const deleteTask = (id) => {
-    setTasks(tasks.filter((t) => t.id !== id));
+    const updated = tasks.filter((t) => t.id !== id);
+    saveTasks(updated);
     if (selectedTask?.id === id) setViewMode('list');
   };
 
+const saveTabsToStorage = (tabs) => {
+  localStorage.setItem('adhura-tabs', JSON.stringify(tabs));
+};
+
+
+
   const addTab = (newTab) => {
-    setTabs([...tabs, { ...newTab, id: `tab-${Date.now()}` }]);
-  };
+  const updatedTabs = [...tabs, { ...newTab, id: `tab-${Date.now()}` }];
+  setTabs(updatedTabs);
+  saveTabsToStorage(updatedTabs); // ✅ persist tabs
+};
 
-  const deleteTab = (tabId) => {
-    setTasks(tasks.map((t) => (t.tabId === tabId ? { ...t, tabId: 'default' } : t)));
-    setTabs(tabs.filter((tab) => tab.id !== tabId));
-    if (activeTab === tabId) setActiveTab('default');
-  };
+const deleteTab = (tabId) => {
+  const updatedTasks = tasks.map((t) =>
+    t.tabId === tabId ? { ...t, tabId: 'default' } : t
+  );
+  saveTasks(updatedTasks);
+  const updatedTabs = tabs.filter((tab) => tab.id !== tabId);
+  setTabs(updatedTabs);
+  saveTabsToStorage(updatedTabs); // ✅ persist after delete
+  if (activeTab === tabId) setActiveTab('default');
+};
 
-  const filteredTasks = activeTab === 'default' ? tasks : tasks.filter((t) => t.tabId === activeTab);
+  const filteredTasks =
+    activeTab === 'default' ? tasks : tasks.filter((t) => t.tabId === activeTab);
 
   if (viewMode === 'details' && selectedTask) {
     return (
@@ -72,7 +158,6 @@ const TaskManager = () => {
   return (
     <div className="task-manager glass-focus">
       <div className="task-header">
-        
         <TaskTabs
           tabs={tabs}
           activeTab={activeTab}
@@ -80,6 +165,8 @@ const TaskManager = () => {
           onAddTab={addTab}
           onDeleteTab={deleteTab}
         />
+
+       
       </div>
 
       {filteredTasks.length === 0 ? (
@@ -90,17 +177,24 @@ const TaskManager = () => {
           </button>
         </div>
       ) : (
-        <TaskList
-          tasks={filteredTasks}
-          onTaskSelect={(task) => {
-            setSelectedTask(task);
-            setViewMode('details');
-          }}
-          onDelete={deleteTask}
-          onProgressChange={(id, progress) => {
-            setTasks(tasks.map((t) => (t.id === id ? { ...t, progress } : t)));
-          }}
-        />
+       <TaskList
+  tasks={filteredTasks.map((task) => ({
+    ...task,
+    tab: tabs.find((tab) => tab.id === task.tabId) || tabs[0], // attach tab info
+  }))}
+  onTaskSelect={(task) => {
+    setSelectedTask(task);
+    setViewMode('details');
+  }}
+  onDelete={deleteTask}
+  onProgressChange={(id, progress) => {
+    const updated = tasks.map((t) =>
+      t.id === id ? { ...t, progress } : t
+    );
+    saveTasks(updated);
+  }}
+/>
+
       )}
 
       {filteredTasks.length > 0 && (
@@ -110,7 +204,11 @@ const TaskManager = () => {
       )}
 
       {showModal && (
-        <AddTaskModal onClose={() => setShowModal(false)} onSubmit={addTask} tabs={tabs} />
+        <AddTaskModal
+          onClose={() => setShowModal(false)}
+          onSubmit={addTask}
+          tabs={tabs}
+        />
       )}
     </div>
   );

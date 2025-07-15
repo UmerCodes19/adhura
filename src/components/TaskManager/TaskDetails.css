@@ -1,144 +1,331 @@
-/* components/TaskManager/TaskDetails.module.css */
-.taskDetailsContainer {
+.task-details-container {
   width: 100%;
-  height: 100%;
+  height: 110%;
   padding: 20px;
   color: white;
+  font-family: 'Inter', sans-serif;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  backdrop-filter: blur(12px);
+   opacity: 0;
+  transform: translateY(10px);
+  animation: fadeInSlideUp 0.4s ease forwards;
+
 }
 
-.taskDetailsHeader {
+.task-details-container.exit {
+  animation: fadeOutSlideDown 0.4s ease forwards;
+}
+
+
+@keyframes fadeOutSlideDown {
+  to {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+
+
+@keyframes fadeInSlideUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.task-submissions {
+  max-height: 40vh;
+  overflow-y: auto;
+  -ms-overflow-style: none;  /* IE & Edge */
+  scrollbar-width: none;     /* Firefox */
+}
+
+.task-submissions::-webkit-scrollbar {
+  display: none;             /* Chrome, Safari */
+}
+
+
+
+/* Header */
+.task-details-header {
   display: flex;
   align-items: center;
-  margin-bottom: 30px;
-  position: relative;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
 }
 
-.backButton {
+.back-button {
   background: none;
   border: none;
   color: white;
   cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
   transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  gap: 5px;
 }
 
-.backButton:hover {
-  color: var(--primary-color);
-  transform: translateX(-3px);
+.back-button:hover {
+  transform: translateX(-4px);
+  color: #facc15;
 }
 
-.taskDetailsHeader h2 {
-  margin: 0 auto;
+.task-details-header h2 {
+  flex: 1;
+  text-align: center;
+  font-size: 1.4rem;
+  margin: 0 12px;
+  font-weight: 600;
 }
 
-.detailActions {
+.detail-actions {
   display: flex;
   gap: 10px;
 }
 
-.taskDetailsContent {
-  display: grid;
-  gap: 30px;
+/* Action Buttons */
+.action-button {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  padding: 6px;
+  transition: 0.2s ease;
+  border-radius: 6px;
 }
 
-.taskMetaInfo {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 15px;
-  margin-bottom: 20px;
+.action-button:hover {
+  color: white;
+  background: rgba(255, 255, 255, 0.08);
 }
 
-.metaItem {
+.delete-button:hover {
+  color: #ef4444;
+}
+
+/* Main Content */
+.task-details-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.task-meta-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.meta-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.9rem;
+}
+
+/* Description */
+.task-description {
+  background: rgba(255, 255, 255, 0.03);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.task-description h4 {
+  margin-bottom: 6px;
+  font-size: 1rem;
+}
+
+/* Progress Bar */
+.task-progress-section h4 {
+  margin-bottom: 8px;
+  font-size: 1rem;
+}
+
+.task-progress-text {
+  margin-top: 6px;
+  font-size: 0.85rem;
   opacity: 0.9;
 }
 
-.taskDescription {
-  line-height: 1.6;
-}
-
-.taskProgressSection {
-  margin: 20px 0;
-}
-
-.progressBarContainer {
-  height: 10px;
-  border-radius: 5px;
+.progress-bar-container {
+  height: 12px;
   background: rgba(255, 255, 255, 0.1);
-  margin-top: 10px;
+  border-radius: 6px;
   overflow: hidden;
 }
 
-.progressBarFill {
+.progress-bar-fill {
   height: 100%;
-  background: var(--primary-color);
+  background: #6366f1;
   transition: width 0.5s ease;
+  border-radius: 6px;
 }
 
-.taskSubmissions h4 {
-  margin-bottom: 15px;
+/* Submissions */
+.task-submissions h4 {
+  margin-bottom: 12px;
+  font-size: 1rem;
 }
 
-.submissionList {
+.submission-list {
   list-style: none;
   padding: 0;
-  display: grid;
-  gap: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.submissionItem {
-  padding: 15px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+.submission-item {
+  padding: 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
 }
 
-.submissionHeader {
+.submission-header {
   display: flex;
   justify-content: space-between;
-  font-size: 0.8rem;
-  margin-bottom: 8px;
+  font-size: 0.75rem;
+  opacity: 0.8;
+  margin-bottom: 6px;
+}
+
+.submission-text {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+/* Add submission */
+.add-submission {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.placeholder {
+  color: rgb(251, 255, 0);
+}
+
+
+.add-submission textarea {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  font-family: 'Inter', sans-serif;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: white;
+  resize: vertical;
+  font-size: 0.9rem;
+}
+
+/* Form Edit Mode */
+.task-edit-form {
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 0.85rem;
   opacity: 0.8;
 }
 
-.submissionText {
-  margin: 0;
-  line-height: 1.5;
-}
-
-.addSubmission {
-  margin-top: 30px;
-}
-
-.addSubmission textarea {
-  width: 100%;
-  padding: 12px;
+.form-group input,
+.form-group textarea {
+  padding: 10px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.04);
   color: white;
-  margin-bottom: 10px;
-  resize: vertical;
-  min-height: 100px;
+  font-size: 0.9rem;
 }
 
-.taskEditForm {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  border-radius: 12px;
-  padding: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.formActions {
+.form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
+  gap: 12px;
+}
+
+/* Buttons */
+.primary-button,
+.secondary-button {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: 0.3s ease;
+  border: none;
+}
+
+.primary-button {
+  background: #facc15;
+  color: #111;
+}
+
+.primary-button:disabled {
+  background: #aaa;
+  cursor: not-allowed;
+}
+
+.secondary-button {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .task-details-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .task-details-header h2 {
+    font-size: 1.2rem;
+    text-align: center;
+  }
+
+  .detail-actions {
+    justify-content: center;
+  }
+
+  .task-meta-info {
+    grid-template-columns: 1fr;
+  }
+
+  .form-group input,
+  .form-group textarea,
+  .add-submission textarea {
+    font-size: 0.85rem;
+  }
+
+  .primary-button,
+  .secondary-button {
+    font-size: 0.85rem;
+  }
+
+  .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }

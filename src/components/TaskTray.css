@@ -38,8 +38,7 @@
 }
 
 .task-tray-container.minimized:hover .task-tray-content {
-  box-shadow: 0 0 20px rgba(255, 221, 0, 0.6), 0 0 30px rgba(255, 221, 0, 0.2);
-  border-color: rgba(255, 221, 0, 0.6);
+  transform: translateY(-2px);
 }
 
 
@@ -49,7 +48,7 @@
   width: 100%;
   height: 100%;
   border-radius: 30px;
-  background: rgba(20, 20, 30, 0.75);
+  background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -72,7 +71,6 @@
 
 /* Pulse glow in minimized mode */
 .task-tray-container.minimized .task-tray-content {
-  animation: pulseGlow 3s ease-in-out infinite;
   border: 1px solid rgba(255, 221, 0, 0.15);
 
 }
@@ -132,14 +130,7 @@
 }
 
 /* Glow animation */
-@keyframes pulseGlow {
-  0%, 100% {
-    box-shadow: 0 0 12px rgba(255, 221, 0, 0.1);
-  }
-  50% {
-    box-shadow: 0 0 18px rgba(255, 221, 0, 0.4);
-  }
-}
+
 
 
 /* Smooth touch-drag support on mobile */
@@ -209,5 +200,6 @@
     font-size: 0.85rem;
   }
 }
+
 
 

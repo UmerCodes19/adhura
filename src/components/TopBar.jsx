@@ -5,6 +5,11 @@ import QuoteSettings from './QuoteSettings';
 
 import { auth, provider, signInWithPopup, signOut } from '../firebase';
 
+import { isMobile } from 'react-device-detect';
+import { signInWithRedirect, getRedirectResult } from 'firebase/auth';
+
+
+
 function TopBar({
   onWeatherChange,
   onWallpaperSelect,
@@ -28,10 +33,32 @@ function TopBar({
   }, []);
 
   const handleLogin = () => {
+  if (isMobile) {
+    signInWithRedirect(auth, provider);
+  } else {
     signInWithPopup(auth, provider).catch((err) => {
       console.error("Login error:", err);
     });
+  }
+};
+
+
+useEffect(() => {
+  const checkRedirect = async () => {
+    try {
+      const result = await getRedirectResult(auth);
+      if (result && result.user) {
+        setUser(result.user);
+      }
+    } catch (error) {
+      console.error('Redirect login error:', error);
+    }
   };
+  checkRedirect();
+}, []);
+
+
+  
 
   const handleLogout = () => {
     signOut(auth).catch((err) => {

@@ -1,34 +1,52 @@
 import { useEffect, useState } from 'react';
-import { db } from '../firebase';
+import { db, auth } from '../firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { auth } from '../firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 import './QuoteSettings.css';
 
 function QuoteSettings({ quoteMode, setQuoteMode, personalQuotes, setPersonalQuotes }) {
   const [newQuote, setNewQuote] = useState('');
   const [newAuthor, setNewAuthor] = useState('');
+  const [user, setUser] = useState(null); // Track user
 
-  const user = auth.currentUser;
+  // ✅ Listen to auth state
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (u) => {
+      setUser(u);
+    });
+    return () => unsubscribe();
+  }, []);
 
-  // 🔽 Load user quotes from Firestore
+  // ✅ Load quotes when user is available
   useEffect(() => {
     if (user) {
       const loadQuotes = async () => {
-        const docRef = doc(db, "users", user.uid);
-        const snap = await getDoc(docRef);
-        if (snap.exists() && snap.data().quotes) {
-          setPersonalQuotes(snap.data().quotes);
+        try {
+          const docRef = doc(db, "users", user.uid);
+          const snap = await getDoc(docRef);
+          if (snap.exists() && snap.data().quotes) {
+            setPersonalQuotes(snap.data().quotes);
+            console.log('[Firestore] Quotes loaded for user', user.uid);
+          } else {
+            console.log('[Firestore] No quotes found for user');
+          }
+        } catch (err) {
+          console.error('[Firestore] Error loading quotes:', err);
         }
       };
       loadQuotes();
     }
   }, [user]);
 
-  // 🔼 Save quotes to Firestore
   const saveQuotesToFirestore = async (quotes) => {
     if (!user) return;
-    const docRef = doc(db, "users", user.uid);
-    await setDoc(docRef, { quotes }, { merge: true });
+    try {
+      const docRef = doc(db, "users", user.uid);
+      await setDoc(docRef, { quotes }, { merge: true });
+      console.log('[Firestore] Quotes saved for user', user.uid);
+    } catch (err) {
+      console.error('[Firestore] Error saving quotes:', err);
+    }
   };
 
   const addQuote = () => {
