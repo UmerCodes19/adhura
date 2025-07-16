@@ -6,12 +6,12 @@
   display: flex;
   gap: 12px;
   overflow-x: auto;
-  padding-bottom: 8px;
-  padding-left: 2px;
+  padding: 8px 4px;
   align-items: center;
-  scrollbar-width: none; /* Firefox */
-  height: 5vw;
+  scrollbar-width: none;
+  height: 48px; /* Use fixed height */
 }
+
 
 .taskTabsScroll::-webkit-scrollbar {
   display: none; /* Chrome, Safari, Edge */

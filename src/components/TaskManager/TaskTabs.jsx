@@ -22,7 +22,13 @@ const TaskTabs = ({ tabs, activeTab, onTabChange, onAddTab, onDeleteTab }) => {
   };
 
   return (
-    <div className="taskTabsContainer">
+    <div
+  className="taskTabsScroll"
+  onTouchStart={(e) => e.stopPropagation()}
+  onTouchMove={(e) => e.stopPropagation()}
+  onTouchEnd={(e) => e.stopPropagation()}
+>
+
       <div className="taskTabsScroll">
         {tabs.map((tab) => (
           <button

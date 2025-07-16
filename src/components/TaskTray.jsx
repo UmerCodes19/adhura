@@ -15,53 +15,47 @@ function TaskTray({ tasks = [], addTask, updateTask, deleteTask, setTasks }) {
   const total = tasks?.length || 0;
 
 
-
-  const touchStartX = useRef(0);
-const touchEndX = useRef(0);
-
-const handleTouchStart = (e) => {
-  touchStartX.current = e.touches[0].clientX;
-};
-
-const handleTouchEnd = () => {
-  const delta = touchStartX.current - touchEndX.current;
-  if (Math.abs(delta) > 50) {
-    if (delta > 0) {
-      setViewMode("music"); // Swipe left
-    } else {
-      setViewMode("tasks"); // Swipe right
-    }
-  }
-};
-
-const handleTouchMove = (e) => {
-  touchEndX.current = e.touches[0].clientX;
-};
-
-
-
 const touchStartY = useRef(0);
-const touchEndY = useRef(0);
+const touchCurrentY = useRef(0);
+const threshold = 50; // Required distance to trigger swipe
 
 const handleVerticalTouchStart = (e) => {
   touchStartY.current = e.touches[0].clientY;
+  touchCurrentY.current = touchStartY.current;
 };
 
 const handleVerticalTouchMove = (e) => {
-  touchEndY.current = e.touches[0].clientY;
+  touchCurrentY.current = e.touches[0].clientY;
 };
 
 const handleVerticalTouchEnd = () => {
-  const deltaY = touchStartY.current - touchEndY.current;
-  const threshold = 40; // Minimum swipe distance
+  const deltaY = touchStartY.current - touchCurrentY.current;
 
   if (deltaY > threshold) {
-    setIsMinimized(false); // Swipe up = expand
+    setIsMinimized(false); // swipe up → expand
+  } else if (deltaY < -threshold) {
+    setIsMinimized(true); // swipe down → minimize
   }
 
-  // Optional: allow swipe down to minimize
-  if (deltaY < -threshold) {
-    setIsMinimized(true);
+  // Reset
+  touchStartY.current = 0;
+  touchCurrentY.current = 0;
+};
+
+
+const handleHorizontalTouchStart = (e) => {
+  if (!isMinimized) {
+    e.stopPropagation(); // prevent parent gesture
+  }
+};
+const handleHorizontalTouchMove = (e) => {
+  if (!isMinimized) {
+    e.stopPropagation();
+  }
+};
+const handleHorizontalTouchEnd = (e) => {
+  if (!isMinimized) {
+    e.stopPropagation();
   }
 };
 
@@ -72,10 +66,21 @@ const handleVerticalTouchEnd = () => {
 <div
   className="task-tray-content"
   onClick={() => isMinimized && setIsMinimized(false)}
-  onTouchStart={handleVerticalTouchStart}
-  onTouchMove={handleVerticalTouchMove}
-  onTouchEnd={handleVerticalTouchEnd}
+  onTouchStart={(e) => {
+    handleVerticalTouchStart(e);
+    handleHorizontalTouchStart(e);
+  }}
+  onTouchMove={(e) => {
+    handleVerticalTouchMove(e);
+    handleHorizontalTouchMove(e);
+  }}
+  onTouchEnd={(e) => {
+    handleVerticalTouchEnd();
+    handleHorizontalTouchEnd(e);
+  }}
 >
+
+
         {isMinimized ? (
   <div className="tray-text">
     {viewMode === "tasks"

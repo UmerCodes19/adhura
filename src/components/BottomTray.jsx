@@ -27,23 +27,22 @@ const touchEndX = useRef(null); // ADD THIS
   };
 
   const handleTouchEnd = (e) => {
+  // If the swipe started from TaskTabs area → ignore
+  if (e.target.closest('.taskTabsScroll')) return;
+
   if (touchStartX.current === null) return;
-  touchEndX.current = e.changedTouches[0].clientX; // FIX THIS
-
+  touchEndX.current = e.changedTouches[0].clientX;
   const delta = touchStartX.current - touchEndX.current;
-  const threshold = 50;
 
-  if (Math.abs(delta) >= threshold) {
-    if (delta > 0) {
-      handleSwitch("music"); // swipe left
-    } else {
-      handleSwitch("tasks"); // swipe right
-    }
+  if (Math.abs(delta) > 50) {
+    if (delta > 0) handleSwitch("music");  // Swipe left
+    else handleSwitch("tasks");            // Swipe right
   }
 
   touchStartX.current = null;
   touchEndX.current = null;
 };
+
 
   useEffect(() => {
     const handleKey = (e) => {

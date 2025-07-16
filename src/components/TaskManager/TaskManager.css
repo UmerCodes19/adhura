@@ -8,6 +8,27 @@
   color: white;
   min-height: 100vh;
   position: relative;
+  overflow: hidden; /* block default scroll */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+
+
+.task-scroll {
+  overflow-y: auto;
+  flex: 1;
+  padding-bottom: 60px; /* keep space for floating button */
+}
+
+/* Hide scrollbars visually (but keep scroll functionality) */
+.task-scroll::-webkit-scrollbar {
+  display: none;
+}
+.task-scroll {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Header holds tabs only now */

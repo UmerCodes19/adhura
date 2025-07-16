@@ -169,6 +169,8 @@ const deleteTab = (tabId) => {
        
       </div>
 
+    <div className="task-scroll">
+
       {filteredTasks.length === 0 ? (
         <div className="no-tasks">
           <p>No tasks yet. Add one to get started!</p>
@@ -203,6 +205,8 @@ const deleteTab = (tabId) => {
         </button>
       )}
 
+      
+
       {showModal && (
         <AddTaskModal
           onClose={() => setShowModal(false)}
@@ -210,7 +214,10 @@ const deleteTab = (tabId) => {
           tabs={tabs}
         />
       )}
+            </div>
+
     </div>
+
   );
 };
 
