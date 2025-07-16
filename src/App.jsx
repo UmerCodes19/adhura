@@ -8,7 +8,6 @@ import TopBar from './components/TopBar';
 import TimeCards from './components/TimeCards';
 import WeatherEffects from './components/WeatherEffects';
 import Logo from './components/Logo';
-import TaskTray from './components/TaskTray';
 import BottomTray from './components/BottomTray';
 
 import { db, auth, provider } from './firebase';
@@ -43,34 +42,45 @@ function App() {
   const [loadingTasks, setLoadingTasks] = useState(true);
 
   // ✅ Auth flow & redirect support
-  useEffect(() => {
+ useEffect(() => {
+  const checkAuth = async () => {
+    console.log('[App] Checking redirect result first...');
+
+    try {
+      const result = await getRedirectResult(auth);
+      if (result?.user) {
+        console.log('[Redirect] Login successful:', result.user.email);
+        setUser(result.user);
+        setUserId(result.user.uid);
+        setAuthChecked(true);
+        return; // ✅ Done
+      } else {
+        console.log('[Redirect] No redirect user found');
+      }
+    } catch (err) {
+      console.error('[Redirect] Error:', err.message);
+    }
+
+    console.log('[App] Setting up auth state listener...');
     const unsubscribe = onAuthStateChanged(auth, (u) => {
       if (u) {
+        console.log('[Auth] User detected via listener:', u.email);
         setUser(u);
         setUserId(u.uid);
-        console.log('[Auth] Logged in:', u.email);
       } else {
+        console.log('[Auth] No user — using demo mode');
         setUser(null);
         setUserId('demo-user');
-        console.log('[Auth] Guest mode');
       }
       setAuthChecked(true);
     });
 
-    getRedirectResult(auth)
-      .then((result) => {
-        if (result?.user) {
-          console.log('[Redirect] Login success:', result.user.email);
-          setUser(result.user);
-          setUserId(result.user.uid);
-        }
-      })
-      .catch((err) => {
-        console.error('[Redirect] Login failed:', err.message);
-      });
-
     return () => unsubscribe();
-  }, []);
+  };
+
+  checkAuth();
+}, []);
+
 
   // ✅ Fetch tasks from Firestore
   useEffect(() => {
@@ -78,6 +88,7 @@ function App() {
 
     const fetchTasks = async () => {
       try {
+        console.log('[Firestore] Fetching tasks for:', userId);
         const querySnapshot = await getDocs(collection(db, 'users', userId, 'tasks'));
         const fetched = querySnapshot.docs.map((doc) => ({
           id: doc.id,
@@ -96,30 +107,45 @@ function App() {
 
   // ✅ Task actions
   const addTask = async (task) => {
+    console.log('[Task] Adding:', task);
     const docRef = await addDoc(collection(db, 'users', userId, 'tasks'), task);
     setTasks((prev) => [...prev, { ...task, id: docRef.id }]);
   };
 
   const updateTask = async (task) => {
+    console.log('[Task] Updating:', task);
     await updateDoc(doc(db, 'users', userId, 'tasks', task.id), task);
     setTasks((prev) => prev.map((t) => (t.id === task.id ? task : t)));
   };
 
   const deleteTask = async (id) => {
+    console.log('[Task] Deleting ID:', id);
     await deleteDoc(doc(db, 'users', userId, 'tasks', id));
     setTasks((prev) => prev.filter((t) => t.id !== id));
   };
 
   // ✅ Login handler
   const handleLogin = () => {
+    console.log('[Login] Attempting login...');
     const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
-    isMobile
-      ? signInWithRedirect(auth, provider)
-      : signInWithPopup(auth, provider);
+    if (isMobile) {
+      console.log('[Login] Mobile detected → Redirect');
+      signInWithRedirect(auth, provider);
+    } else {
+      console.log('[Login] Desktop detected → Popup');
+      signInWithPopup(auth, provider)
+        .then((result) => {
+          console.log('[Popup] Login successful:', result.user.email);
+        })
+        .catch((err) => {
+          console.error('[Popup] Login failed:', err.message);
+        });
+    }
   };
 
   // ✅ Logout handler
   const handleLogout = () => {
+    console.log('[Logout] Signing out...');
     signOut(auth);
     setUser(null);
     setUserId('demo-user');
@@ -154,6 +180,9 @@ function App() {
         setQuoteMode={setQuoteMode}
         personalQuotes={personalQuotes}
         setPersonalQuotes={setPersonalQuotes}
+        handleLogin={handleLogin}
+        handleLogout={handleLogout}
+        user={user}
       />
 
       <TimeCards />
@@ -163,8 +192,6 @@ function App() {
           <QuoteBox mode={quoteMode} personalQuotes={personalQuotes} />
         </div>
       </div>
-
-      
 
       <BottomTray
         tasks={tasks}
