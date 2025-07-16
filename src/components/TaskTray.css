@@ -33,13 +33,14 @@
   transform: translate(-50%, 0) scale(1);
   pointer-events: auto;
   overflow: hidden;
-  padding: 20px;
+  padding: 10px;
   margin-bottom: -20px;
+  
+  touch-action: pan-y; /* ⛔ disables left-right swiping */
+
+
 }
 
-.task-tray-container.minimized:hover .task-tray-content {
-  transform: translateY(-2px);
-}
 
 
 
@@ -185,6 +186,10 @@
     max-height: 100%;
     overflow-y: auto;
       overscroll-behavior: none; /* prevents rubber-banding or leaking scrolls */
+        min-height: 60px;
+  will-change: transform;
+  touch-action: pan-y; /* ✅ allow only vertical swipes inside */
+  overscroll-behavior: none;
       
 
   }
@@ -241,10 +246,11 @@
 
 .drag-area {
   width: 100%;
-  height: 30px;
+  height: 40px;
   cursor: grab;
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 10;
+  z-index: 100;
+ 
 }

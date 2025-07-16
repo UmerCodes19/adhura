@@ -1,153 +1,130 @@
 import './TaskTray.css';
 import TaskManager from './TaskManager/TaskManager';
+import MusicPlayer from './MusicPlayer';
 import { useState, useRef } from 'react';
-import MusicPlayer from './MusicPlayer'; // assuming same folder as TaskTray.jsx
-
-
-
 
 function TaskTray({ tasks = [], addTask, updateTask, deleteTask, setTasks }) {
+  const [viewMode, setViewMode] = useState("tasks");
   const [isMinimized, setIsMinimized] = useState(true);
-  const [viewMode, setViewMode] = useState("tasks"); // or "music"
+  const [isDragging, setIsDragging] = useState(false);
+  const [offsetY, setOffsetY] = useState(0);
 
+  const contentRef = useRef(null);
+  const startY = useRef(0);
+  const lastOffset = useRef(isMinimized ? 200 : 0); // set initial based on state
+  const didDrag = useRef(false);
 
-  const pendingTasks = tasks?.filter(t => t.progress < 100) || [];
-  const total = tasks?.length || 0;
+  const pendingTasks = tasks?.filter(t => t.progress < 100);
+  const total = tasks?.length;
 
+  const handleStart = (e) => {
+    if (e.type === 'mousedown' && e.buttons !== 1) return;
 
-const touchStartY = useRef(0);
-const touchCurrentY = useRef(0);
-const threshold = 50; // Required distance to trigger swipe
+    setIsDragging(true);
+    didDrag.current = false;
+    startY.current = e.touches ? e.touches[0].clientY : e.clientY;
 
-const handleVerticalTouchStart = (e) => {
-  touchStartY.current = e.touches[0].clientY;
-  touchCurrentY.current = touchStartY.current;
-};
+    if (contentRef.current) {
+      contentRef.current.style.transition = 'none';
+    }
 
-const handleVerticalTouchMove = (e) => {
-  touchCurrentY.current = e.touches[0].clientY;
-};
+    if (!e.touches) {
+      window.addEventListener('mousemove', handleMove);
+      window.addEventListener('mouseup', handleEnd);
+    }
+  };
 
-const handleVerticalTouchEnd = () => {
-  const deltaY = touchStartY.current - touchCurrentY.current;
+  const handleMove = (e) => {
+    if (!isDragging) return;
 
-  if (deltaY > threshold) {
-    setIsMinimized(false); // swipe up → expand
-  } else if (deltaY < -threshold) {
-    setIsMinimized(true); // swipe down → minimize
-  }
+    didDrag.current = true;
+    const currentY = e.touches ? e.touches[0].clientY : e.clientY;
+    const delta = currentY - startY.current;
+    const newOffset = Math.min(Math.max(-200, lastOffset.current + delta), 400); // allow upward drag
 
-  // Reset
-  touchStartY.current = 0;
-  touchCurrentY.current = 0;
-};
+    if (contentRef.current) {
+      contentRef.current.style.transform = `translateY(${newOffset}px)`;
+    }
 
+    setOffsetY(newOffset);
+  };
 
-const handleHorizontalTouchStart = (e) => {
-  if (!isMinimized) {
-    e.stopPropagation(); // prevent parent gesture
-  }
-};
-const handleHorizontalTouchMove = (e) => {
-  if (!isMinimized) {
-    e.stopPropagation();
-  }
-};
-const handleHorizontalTouchEnd = (e) => {
-  if (!isMinimized) {
-    e.stopPropagation();
-  }
-};
+  const handleEnd = () => {
+    setIsDragging(false);
+    window.removeEventListener('mousemove', handleMove);
+    window.removeEventListener('mouseup', handleEnd);
 
-const mouseStartY = useRef(0);
+    const shouldMinimize = offsetY > 50; // dragged down more than 50
+    const finalOffset = shouldMinimize ? 200 : 0;
 
-const handleMouseDown = (e) => {
-  mouseStartY.current = e.clientY;
-};
+    if (contentRef.current) {
+      contentRef.current.style.transition = 'transform 0.35s ease';
+      contentRef.current.style.transform = `translateY(1px)`;
+    }
 
-const handleMouseUp = (e) => {
-  const delta = e.clientY - mouseStartY.current;
-  if (delta > threshold) {
-    setIsMinimized(true); // drag down = minimize
-  }
-};
+    setIsMinimized(shouldMinimize);
+    lastOffset.current = finalOffset;
+    setOffsetY(finalOffset);
+  };
 
-const [isDragging, setIsDragging] = useState(false);
-const [trayY, setTrayY] = useState(0);
-const startY = useRef(0);
-
-const handleDragStart = (e) => {
-  setIsDragging(true);
-  startY.current = e.touches ? e.touches[0].clientY : e.clientY;
-};
-
-const handleDragMove = (e) => {
-  if (!isDragging) return;
-  const currentY = e.touches ? e.touches[0].clientY : e.clientY;
-  const delta = currentY - startY.current;
-  setTrayY(Math.max(0, Math.min(400, delta))); // Clamp drag range
-};
-
-const handleDragEnd = () => {
-  setIsDragging(false);
-  if (trayY > 150) setIsMinimized(true);
-  else setIsMinimized(false);
-  setTrayY(0); // Reset drag offset
-};
-
+  const handleClick = () => {
+    if (didDrag.current) return;
+    if (isMinimized) setIsMinimized(false);
+  };
 
   return (
     <div className={`task-tray-container ${isMinimized ? 'minimized' : 'maximized'}`}>
-<div
-  className="task-tray-content"
-  onMouseDown={handleMouseDown}
-  onMouseUp={handleMouseUp}
-  onClick={() => isMinimized && setIsMinimized(false)}
-  onTouchStart={(e) => {
-    handleVerticalTouchStart(e);
-    handleHorizontalTouchStart(e);
-  }}
-  onTouchMove={(e) => {
-    handleVerticalTouchMove(e);
-    handleHorizontalTouchMove(e);
-  }}
-  onTouchEnd={(e) => {
-    handleVerticalTouchEnd();
-    handleHorizontalTouchEnd(e);
-  }}
->
+      <div
+        ref={contentRef}
+        className="task-tray-content"
+        onClick={handleClick}
+      >
+        <div
+          className="drag-area"
+          onMouseDown={handleStart}
+          onMouseMove={handleMove}
+          onMouseUp={handleEnd}
+          onMouseLeave={() => isDragging && handleEnd()}
+          onTouchStart={handleStart}
+          onTouchMoveCapture={(e) => {
+    const touch = e.touches[0];
+    const deltaX = Math.abs(touch.clientX - startY.current);
+    const deltaY = Math.abs(touch.clientY - startY.current);
 
+    // prevent left-right swipes
+    if (deltaX > deltaY) {
+      e.preventDefault();
+    }
+    handleMove(e);
+  }}
+          onTouchEnd={handleEnd}
+        />
 
         {isMinimized ? (
-  <div className="tray-text">
-    {viewMode === "tasks"
-      ? total === 0
-        ? "No tasks yet"
-        : `Pending Tasks ${pendingTasks.length}/${total}`
-      : "🎵 Now Playing..."}
-  </div>
-) : (
-  <>
-   <div className="task-manager-container">
-  {viewMode === "tasks" ? (
-    <div className="task-manager-wrapper">
-      <TaskManager
-        tasks={tasks}
-        addTask={addTask}
-        updateTask={updateTask}
-        deleteTask={deleteTask}
-        setTasks={setTasks}
-        
-      />
-    </div>
-  ) : (
-    <MusicPlayer />
-  )}
-</div>
-
-  </>
-)}
-
+          <div className="tray-text">
+            {viewMode === "tasks"
+              ? total === 0
+                ? "No tasks yet"
+                : `Pending Tasks ${pendingTasks.length}/${total}`
+              : "🎵 Now Playing..."}
+          </div>
+        ) : (
+          <div className="task-manager-container">
+            {viewMode === "tasks" ? (
+              <div className="task-manager-wrapper">
+                <TaskManager
+                  tasks={tasks}
+                  addTask={addTask}
+                  updateTask={updateTask}
+                  deleteTask={deleteTask}
+                  setTasks={setTasks}
+                />
+              </div>
+            ) : (
+              <MusicPlayer />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

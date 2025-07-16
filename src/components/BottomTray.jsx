@@ -35,9 +35,15 @@ const touchEndX = useRef(null); // ADD THIS
   const delta = touchStartX.current - touchEndX.current;
 
   if (Math.abs(delta) > 50) {
-    if (delta > 0) handleSwitch("music");  // Swipe left
-    else handleSwitch("tasks");            // Swipe right
-  }
+  const tray = document.querySelector('.task-tray-container');
+  const isTrayMaximized = tray?.classList.contains('maximized');
+
+  if (isTrayMaximized) return; // ✅ block swipe when maximized
+
+  if (delta > 0) handleSwitch("music");   // Swipe left
+  else handleSwitch("tasks");             // Swipe right
+}
+
 
   touchStartX.current = null;
   touchEndX.current = null;
@@ -61,7 +67,14 @@ const touchEndX = useRef(null); // ADD THIS
     >
       <div className="tray-container">
         <div className={`tray-wrapper ${transitioning ? 'fade-out' : 'fade-in'}`}>
-          {activeView === 'tasks' ? <TaskTray {...props} /> : <MusicPlayer />}
+<>
+  <div style={{ display: activeView === 'tasks' ? 'block' : 'none' }}>
+    <TaskTray {...props} />
+  </div>
+  <div style={{ display: activeView === 'music' ? 'block' : 'none' }}>
+    <MusicPlayer />
+  </div>
+</>
         </div>
 
         {transitioning && (
