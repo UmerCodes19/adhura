@@ -157,7 +157,7 @@ const deleteTab = (tabId) => {
 
   return (
     <div className="task-manager glass-focus">
-      <div className="task-header">
+  <div className="task-header-fixed">
         <TaskTabs
           tabs={tabs}
           activeTab={activeTab}

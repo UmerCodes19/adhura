@@ -61,6 +61,7 @@
   display: flex;
   flex-direction: column;
   box-shadow: 0 0 20px rgba(255, 255, 255, 0.05);
+    cursor: grab;
 }
 
 /* Unround for full screen */
@@ -184,6 +185,7 @@
     max-height: 100%;
     overflow-y: auto;
       overscroll-behavior: none; /* prevents rubber-banding or leaking scrolls */
+      
 
   }
 
@@ -204,3 +206,45 @@
 
 
 
+
+
+.task-manager-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  flex: 1;
+   opacity: 0;
+  transform: translateY(20px);
+  animation: fadeInUp 0.5s ease-out forwards;
+  transition: all 0.4s ease;
+}
+
+.task-manager-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+}
+
+
+
+.task-tray-container.maximized {
+  touch-action: none;
+}
+
+.task-scroll {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+
+.drag-area {
+  width: 100%;
+  height: 30px;
+  cursor: grab;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 10;
+}

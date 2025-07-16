@@ -59,12 +59,49 @@ const handleHorizontalTouchEnd = (e) => {
   }
 };
 
+const mouseStartY = useRef(0);
 
-  
+const handleMouseDown = (e) => {
+  mouseStartY.current = e.clientY;
+};
+
+const handleMouseUp = (e) => {
+  const delta = e.clientY - mouseStartY.current;
+  if (delta > threshold) {
+    setIsMinimized(true); // drag down = minimize
+  }
+};
+
+const [isDragging, setIsDragging] = useState(false);
+const [trayY, setTrayY] = useState(0);
+const startY = useRef(0);
+
+const handleDragStart = (e) => {
+  setIsDragging(true);
+  startY.current = e.touches ? e.touches[0].clientY : e.clientY;
+};
+
+const handleDragMove = (e) => {
+  if (!isDragging) return;
+  const currentY = e.touches ? e.touches[0].clientY : e.clientY;
+  const delta = currentY - startY.current;
+  setTrayY(Math.max(0, Math.min(400, delta))); // Clamp drag range
+};
+
+const handleDragEnd = () => {
+  setIsDragging(false);
+  if (trayY > 150) setIsMinimized(true);
+  else setIsMinimized(false);
+  setTrayY(0); // Reset drag offset
+};
+
+
   return (
     <div className={`task-tray-container ${isMinimized ? 'minimized' : 'maximized'}`}>
 <div
   className="task-tray-content"
+  onMouseDown={handleMouseDown}
+  onMouseUp={handleMouseUp}
   onClick={() => isMinimized && setIsMinimized(false)}
   onTouchStart={(e) => {
     handleVerticalTouchStart(e);
@@ -91,20 +128,23 @@ const handleHorizontalTouchEnd = (e) => {
   </div>
 ) : (
   <>
-    <button className="close-btn" onClick={() => setIsMinimized(true)}>✕</button>
-    <div className="task-manager-fade-in">
-      {viewMode === "tasks" ? (
-        <TaskManager
-          tasks={tasks}
-          addTask={addTask}
-          updateTask={updateTask}
-          deleteTask={deleteTask}
-          setTasks={setTasks}
-        />
-      ) : (
-        <MusicPlayer />
-      )}
+   <div className="task-manager-container">
+  {viewMode === "tasks" ? (
+    <div className="task-manager-wrapper">
+      <TaskManager
+        tasks={tasks}
+        addTask={addTask}
+        updateTask={updateTask}
+        deleteTask={deleteTask}
+        setTasks={setTasks}
+        
+      />
     </div>
+  ) : (
+    <MusicPlayer />
+  )}
+</div>
+
   </>
 )}
 

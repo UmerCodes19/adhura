@@ -7,34 +7,36 @@
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
   color: white;
   min-height: 100vh;
-  position: relative;
-  overflow: hidden; /* block default scroll */
   height: 100%;
-  display: flex;
-  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  
 }
 
-
+.task-header-fixed {
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 10%
+  
+}
 
 .task-scroll {
-  overflow-y: auto;
   flex: 1;
-  padding-bottom: 60px; /* keep space for floating button */
+  overflow-y: auto;
+  padding: 0 8px 64px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
-
-/* Hide scrollbars visually (but keep scroll functionality) */
 .task-scroll::-webkit-scrollbar {
   display: none;
 }
-.task-scroll {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
 
-/* Header holds tabs only now */
-.task-header {
-  margin-bottom: 20px;
-}
 
 /* When no tasks exist */
 .no-tasks {
@@ -59,29 +61,39 @@
 .add-task-btn:hover {
   background: rgba(255, 255, 255, 0.15);
 }
-
-/* Floating button */
 .floating-btn {
   position: fixed;
-  bottom: 24px;
+  bottom: 80px;
   right: 24px;
-  background: rgba(255, 221, 0, 0.15);
-  border: none;
+  background: rgba(255, 234, 0, 0.5); /* glassy yellow */
+  border: 1px solid rgba(255, 235, 0, 0.9);
   border-radius: 50%;
-  width: 56px;
+  width: 56px; /* smaller size */
   height: 56px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
-  font-size: 1.5rem;
+  color: #ffeb00;
+  font-size: 1.2rem;
   cursor: pointer;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
-  transition: all 0.3s ease;
+  backdrop-filter: blur(50px);
+  -webkit-backdrop-filter: blur(50px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  z-index: 9999;
+  transition: all 0.25s ease;
 }
 
 .floating-btn:hover {
-  background: rgba(255, 221, 0, 0.25);
+  background: rgba(255, 255, 0, 0.6);
   transform: scale(1.05);
 }
+
+
+
+@media (max-width: 768px) {
+  .floating-btn {
+    bottom: 90px;
+    right: 20px;
+  }
+}
+

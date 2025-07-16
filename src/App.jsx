@@ -164,18 +164,7 @@ function App() {
         </div>
       </div>
 
-      {/* 🔐 Auth Buttons */}
-      <div style={{ textAlign: 'center', marginTop: '1rem' }}>
-        {!user ? (
-          <button onClick={handleLogin} className="primary-button">
-            Sign in with Google
-          </button>
-        ) : (
-          <button onClick={handleLogout} className="secondary-button">
-            Logout ({user.displayName})
-          </button>
-        )}
-      </div>
+      
 
       <BottomTray
         tasks={tasks}
