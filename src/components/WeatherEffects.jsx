@@ -75,18 +75,7 @@ function WeatherEffects({ weather }) {
         </div>
       )}
 
-      <audio ref={audioRef} loop>
-        <source
-          src={
-            weather === 'rain'
-              ? '/sounds/rain.mp3'
-              : weather === 'wind'
-              ? '/sounds/wind.mp3'
-              : ''
-          }
-          type="audio/mpeg"
-        />
-      </audio>
+      
     </>
   );
 }

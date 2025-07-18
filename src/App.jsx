@@ -41,48 +41,44 @@ function App() {
   const [tasks, setTasks] = useState([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
 
-  // ✅ Auth flow & redirect support
- useEffect(() => {
-  const checkAuth = async () => {
-    console.log('[App] Checking redirect result first...');
+  useEffect(() => {
+    const checkAuth = async () => {
+      console.log('[App] Checking redirect result first...');
+      try {
+        const result = await getRedirectResult(auth);
+        if (result?.user) {
+          console.log('[Redirect] Login successful:', result.user.email);
+          setUser(result.user);
+          setUserId(result.user.uid);
+          setAuthChecked(true);
+          return;
+        } else {
+          console.log('[Redirect] No redirect user found');
+        }
+      } catch (err) {
+        console.error('[Redirect] Error:', err.message);
+      }
 
-    try {
-      const result = await getRedirectResult(auth);
-      if (result?.user) {
-        console.log('[Redirect] Login successful:', result.user.email);
-        setUser(result.user);
-        setUserId(result.user.uid);
+      console.log('[App] Setting up auth state listener...');
+      const unsubscribe = onAuthStateChanged(auth, (u) => {
+        if (u) {
+          console.log('[Auth] User detected via listener:', u.email);
+          setUser(u);
+          setUserId(u.uid);
+        } else {
+          console.log('[Auth] No user — using demo mode');
+          setUser(null);
+          setUserId('demo-user');
+        }
         setAuthChecked(true);
-        return; // ✅ Done
-      } else {
-        console.log('[Redirect] No redirect user found');
-      }
-    } catch (err) {
-      console.error('[Redirect] Error:', err.message);
-    }
+      });
 
-    console.log('[App] Setting up auth state listener...');
-    const unsubscribe = onAuthStateChanged(auth, (u) => {
-      if (u) {
-        console.log('[Auth] User detected via listener:', u.email);
-        setUser(u);
-        setUserId(u.uid);
-      } else {
-        console.log('[Auth] No user — using demo mode');
-        setUser(null);
-        setUserId('demo-user');
-      }
-      setAuthChecked(true);
-    });
+      return () => unsubscribe();
+    };
 
-    return () => unsubscribe();
-  };
+    checkAuth();
+  }, []);
 
-  checkAuth();
-}, []);
-
-
-  // ✅ Fetch tasks from Firestore
   useEffect(() => {
     if (!userId) return;
 
@@ -105,57 +101,42 @@ function App() {
     fetchTasks();
   }, [userId]);
 
-  // ✅ Task actions
   const addTask = async (task) => {
-    console.log('[Task] Adding:', task);
     const docRef = await addDoc(collection(db, 'users', userId, 'tasks'), task);
     setTasks((prev) => [...prev, { ...task, id: docRef.id }]);
   };
 
   const updateTask = async (task) => {
-    console.log('[Task] Updating:', task);
     await updateDoc(doc(db, 'users', userId, 'tasks', task.id), task);
     setTasks((prev) => prev.map((t) => (t.id === task.id ? task : t)));
   };
 
   const deleteTask = async (id) => {
-    console.log('[Task] Deleting ID:', id);
     await deleteDoc(doc(db, 'users', userId, 'tasks', id));
     setTasks((prev) => prev.filter((t) => t.id !== id));
   };
 
-  // ✅ Login handler
   const handleLogin = () => {
-    console.log('[Login] Attempting login...');
     const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
-    if (isMobile) {
-      console.log('[Login] Mobile detected → Redirect');
-      signInWithRedirect(auth, provider);
-    } else {
-      console.log('[Login] Desktop detected → Popup');
-      signInWithPopup(auth, provider)
-        .then((result) => {
+    isMobile
+      ? signInWithRedirect(auth, provider)
+      : signInWithPopup(auth, provider).then((result) => {
           console.log('[Popup] Login successful:', result.user.email);
-        })
-        .catch((err) => {
+        }).catch((err) => {
           console.error('[Popup] Login failed:', err.message);
         });
-    }
   };
 
-  // ✅ Logout handler
   const handleLogout = () => {
-    console.log('[Logout] Signing out...');
     signOut(auth);
     setUser(null);
     setUserId('demo-user');
   };
 
-  // 🧠 Wait for Firebase before rendering UI
   if (!authChecked) {
     return (
-      <div className="loading-screen">
-        <p>Loading...</p>
+      <div className="loading-screen smooth-fade">
+        <div className="loader-circle" />
       </div>
     );
   }

@@ -1,19 +1,18 @@
 .task-tray-container {
   position: fixed;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+
   z-index: 200;
   display: flex;
   justify-content: center;
   align-items: flex-end;
   transition: all 0.4s ease-in-out;
   font-family: 'Inter', sans-serif;
-  pointer-events: none;
   width: 100%; /* Make sure it expands on mobile */
   max-width: 100vw;
   padding: 0 16px;
   box-sizing: border-box;
+  pointer-events: auto;
 }
 
 
@@ -35,6 +34,7 @@
   overflow: hidden;
   padding: 10px;
   margin-bottom: -20px;
+    
   
   touch-action: pan-y; /* ⛔ disables left-right swiping */
 
@@ -63,6 +63,11 @@
   flex-direction: column;
   box-shadow: 0 0 20px rgba(255, 255, 255, 0.05);
     cursor: grab;
+    .task-tray-content {
+  touch-action: pan-y;
+  overscroll-behavior: none;
+}
+
 }
 
 /* Unround for full screen */
