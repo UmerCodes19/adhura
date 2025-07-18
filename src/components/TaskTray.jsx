@@ -22,14 +22,16 @@ function TaskTray({ tasks = [], addTask, updateTask, deleteTask, setTasks }) {
     transition: { type: "spring", stiffness: 300, damping: 30 }
   },
   maximized: {
-    height: "100dvh",
-    width: "100vw",
-    borderRadius: 10,
-    bottom: 0,
-    left: '50%',
-    x: '-50%',
-    transition: { type: "spring", stiffness: 300, damping: 30 }
-  }
+  height: "100dvh",
+  width: "100vw",
+  borderRadius: 10,
+  bottom: 0,
+  left: "50%",
+  x: "-50%",
+  paddingTop: 40, // <- adds top space
+  transition: { type: "spring", stiffness: 300, damping: 30 }
+}
+
 };
 
 

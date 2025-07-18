@@ -29,3 +29,17 @@
     opacity: 1;
   }
 }
+
+
+.audio-flash-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 998; /* Below mood-bg but above most content */
+  transition: opacity 50ms ease-out;
+  mix-blend-mode: overlay; /* Creates a nice blending effect */
+}
+

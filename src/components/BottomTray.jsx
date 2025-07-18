@@ -3,7 +3,7 @@ import TaskTray from './TaskTray';
 import MusicPlayer from './MusicPlayer';
 import './BottomTray.css';
 
-function BottomTray(props) {
+function BottomTray({ audioRef, ...props }) { // Destructure audioRef from props
   const [activeView, setActiveView] = useState('tasks');
   const [transitioning, setTransitioning] = useState(false);
   const [prevView, setPrevView] = useState(null);
@@ -72,7 +72,7 @@ const touchEndX = useRef(null); // ADD THIS
     <TaskTray {...props} />
   </div>
   <div style={{ display: activeView === 'music' ? 'block' : 'none' }}>
-    <MusicPlayer />
+              <MusicPlayer audioRef={audioRef} /> {/* Pass audioRef to MusicPlayer */}
   </div>
 </>
         </div>

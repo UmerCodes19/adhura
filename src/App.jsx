@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState , useRef } from 'react';
 import './App.css';
 
 import MoodBackground from './components/MoodBackground';
@@ -9,6 +9,7 @@ import TimeCards from './components/TimeCards';
 import WeatherEffects from './components/WeatherEffects';
 import Logo from './components/Logo';
 import BottomTray from './components/BottomTray';
+import Test from './components/Test';
 
 import { db, auth, provider } from './firebase';
 import {
@@ -40,33 +41,29 @@ function App() {
 
   const [tasks, setTasks] = useState([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
+    const audioRef = useRef(null);
 
+
+  // 🔐 Handle Firebase Auth
   useEffect(() => {
     const checkAuth = async () => {
-      console.log('[App] Checking redirect result first...');
       try {
         const result = await getRedirectResult(auth);
         if (result?.user) {
-          console.log('[Redirect] Login successful:', result.user.email);
           setUser(result.user);
           setUserId(result.user.uid);
           setAuthChecked(true);
           return;
-        } else {
-          console.log('[Redirect] No redirect user found');
         }
       } catch (err) {
-        console.error('[Redirect] Error:', err.message);
+        // fail silently
       }
 
-      console.log('[App] Setting up auth state listener...');
       const unsubscribe = onAuthStateChanged(auth, (u) => {
         if (u) {
-          console.log('[Auth] User detected via listener:', u.email);
           setUser(u);
           setUserId(u.uid);
         } else {
-          console.log('[Auth] No user — using demo mode');
           setUser(null);
           setUserId('demo-user');
         }
@@ -79,12 +76,12 @@ function App() {
     checkAuth();
   }, []);
 
+  // 📥 Load tasks from Firestore
   useEffect(() => {
     if (!userId) return;
 
     const fetchTasks = async () => {
       try {
-        console.log('[Firestore] Fetching tasks for:', userId);
         const querySnapshot = await getDocs(collection(db, 'users', userId, 'tasks'));
         const fetched = querySnapshot.docs.map((doc) => ({
           id: doc.id,
@@ -92,7 +89,7 @@ function App() {
         }));
         setTasks(fetched);
       } catch (err) {
-        console.error('[Firestore] Fetch tasks failed:', err);
+        // silently fail
       } finally {
         setLoadingTasks(false);
       }
@@ -101,6 +98,7 @@ function App() {
     fetchTasks();
   }, [userId]);
 
+  // ➕➖ Task handlers
   const addTask = async (task) => {
     const docRef = await addDoc(collection(db, 'users', userId, 'tasks'), task);
     setTasks((prev) => [...prev, { ...task, id: docRef.id }]);
@@ -116,15 +114,14 @@ function App() {
     setTasks((prev) => prev.filter((t) => t.id !== id));
   };
 
+  // 🔐 Auth actions
   const handleLogin = () => {
     const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
-    isMobile
-      ? signInWithRedirect(auth, provider)
-      : signInWithPopup(auth, provider).then((result) => {
-          console.log('[Popup] Login successful:', result.user.email);
-        }).catch((err) => {
-          console.error('[Popup] Login failed:', err.message);
-        });
+    if (isMobile) {
+      signInWithRedirect(auth, provider);
+    } else {
+      signInWithPopup(auth, provider).catch(() => {});
+    }
   };
 
   const handleLogout = () => {
@@ -133,6 +130,7 @@ function App() {
     setUserId('demo-user');
   };
 
+  // ⏳ Show loading screen while auth is unresolved
   if (!authChecked) {
     return (
       <div className="loading-screen smooth-fade">
@@ -141,6 +139,7 @@ function App() {
     );
   }
 
+  // ✅ Main render
   return (
     <div className="home-container">
       <div className="glass-card2">
@@ -148,10 +147,13 @@ function App() {
       </div>
 
       <MoodBackground
-        weather={weather}
-        selectedBg={selectedBg}
-        key={selectedBg}
-      />
+  weather={weather}
+  selectedBg={selectedBg}
+  key={selectedBg}
+  audioElement={audioRef.current} // Pass the audio element reference
+/>
+
+
       <WeatherEffects weather={weather} />
 
       <TopBar
@@ -174,13 +176,14 @@ function App() {
         </div>
       </div>
 
-      <BottomTray
-        tasks={tasks}
-        setTasks={setTasks}
-        addTask={addTask}
-        updateTask={updateTask}
-        deleteTask={deleteTask}
-      />
+     <BottomTray
+  tasks={tasks}
+  setTasks={setTasks}
+  addTask={addTask}
+  updateTask={updateTask}
+  deleteTask={deleteTask}
+  audioRef={audioRef} // Pass the ref down to BottomTray
+/>
     </div>
   );
 }

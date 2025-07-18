@@ -1,10 +1,20 @@
-import { useEffect, useState } from 'react';
-import './MoodBackground.css'; // keep styles here
+import { useEffect, useState, useRef } from 'react';
+import './MoodBackground.css';
 
-function MoodBackground({ weather, selectedBg }) {
+function MoodBackground({ weather, selectedBg, audioElement }) {
   const [currentBg, setCurrentBg] = useState('');
   const [nextBg, setNextBg] = useState('');
   const [fade, setFade] = useState(false);
+  const [flashIntensity, setFlashIntensity] = useState(0);
+  const [zoomClass, setZoomClass] = useState('unzoomed');
+
+  // Audio analysis refs
+  const audioContextRef = useRef(null);
+  const analyserRef = useRef(null);
+  const sourceNodeRef = useRef(null);
+  const animationIdRef = useRef(null);
+  const bassHistoryRef = useRef([]);
+  const MAX_HISTORY = 5;
 
   const getTimeBasedImages = () => {
     const hour = new Date().getHours();
@@ -34,20 +44,102 @@ function MoodBackground({ weather, selectedBg }) {
     }
   };
 
+
+  
+  // Audio analysis setup
+  useEffect(() => {
+    if (!audioElement) return;
+
+    const setupAudioAnalysis = () => {
+      try {
+        if (!audioContextRef.current) {
+          audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        if (!analyserRef.current) {
+          analyserRef.current = audioContextRef.current.createAnalyser();
+          analyserRef.current.fftSize = 64;
+          analyserRef.current.smoothingTimeConstant = 0.5;
+        }
+
+        if (!sourceNodeRef.current) {
+          sourceNodeRef.current = audioContextRef.current.createMediaElementSource(audioElement);
+          sourceNodeRef.current.connect(analyserRef.current);
+          analyserRef.current.connect(audioContextRef.current.destination);
+        }
+
+        const bufferLength = analyserRef.current.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+
+        const analyzeAudio = () => {
+          analyserRef.current.getByteFrequencyData(dataArray);
+          
+          // Get bass frequencies (average of lowest 3 bins)
+          const rawBass = (dataArray[0] + dataArray[1] + dataArray[2]) / 3;
+          
+          // Add to history for smoothing
+          bassHistoryRef.current.push(rawBass);
+          if (bassHistoryRef.current.length > MAX_HISTORY) {
+            bassHistoryRef.current.shift();
+          }
+          
+          // Calculate smoothed bass value
+          const smoothedBass = bassHistoryRef.current.reduce((a, b) => a + b, 0) / bassHistoryRef.current.length;
+          
+          // Dynamic scaling based on recent values
+          const dynamicMax = Math.max(150, ...bassHistoryRef.current);
+          const normalizedBass = Math.min(smoothedBass / dynamicMax, 1.5);
+          
+          // Apply flash effect with easing
+        // Apply flash effect with easing
+if (normalizedBass > 0.1) {
+  const intensity = Math.pow(normalizedBass, 2);
+  setFlashIntensity(intensity * 0.7); // flash
+
+  // 🔥 ADD ZOOM TRIGGER HERE
+  if (intensity > 0.2) {
+    setZoomClass('zoomed');
+  } else {
+    setZoomClass('unzoomed');
+  }
+
+} else {
+  setFlashIntensity(0);
+  setZoomClass('unzoomed');
+}
+
+
+          animationIdRef.current = requestAnimationFrame(analyzeAudio);
+        };
+
+        analyzeAudio();
+      } catch (error) {
+        console.error('Audio analysis error:', error);
+      }
+    };
+
+    setupAudioAnalysis();
+
+    return () => {
+      if (animationIdRef.current) {
+        cancelAnimationFrame(animationIdRef.current);
+      }
+    };
+  }, [audioElement]);
+
   useEffect(() => {
     const newBg = selectedBg || (
       getTimeBasedImages()[Math.floor(Math.random() * getTimeBasedImages().length)]
       + "?auto=format&fit=crop&w=1400&q=80"
     );
 
-    console.log("Switching to background:", newBg);
     setNextBg(newBg);
-    setFade(true); // start crossfade
+    setFade(true);
 
     const timeout = setTimeout(() => {
-      setCurrentBg(newBg); // update main background after fade
-      setFade(false);      // reset fade
-    }, 800); // must match transition time
+      setCurrentBg(newBg);
+      setFade(false);
+    }, 800);
 
     return () => clearTimeout(timeout);
   }, [selectedBg]);
@@ -56,14 +148,28 @@ function MoodBackground({ weather, selectedBg }) {
     <>
       <div
         className="mood-bg bg-current"
-        style={{ backgroundImage: `url(${currentBg})` }}
+        style={{ 
+          backgroundImage: `url(${currentBg})`,
+          opacity: 1 - (flashIntensity * 0.3) // Slightly dim background during flash
+        }}
       />
       {fade && (
         <div
           className="mood-bg bg-fade"
-          style={{ backgroundImage: `url(${nextBg})` }}
+          style={{ 
+            backgroundImage: `url(${nextBg})`,
+            opacity: 1 - (flashIntensity * 0.3)
+          }}
         />
       )}
+      {/* Flash overlay */}
+      <div
+        className="audio-flash-overlay"
+        style={{
+          opacity: flashIntensity,
+          backgroundColor: `rgba(255, 255, 255, ${flashIntensity})`
+        }}
+      />
     </>
   );
 }

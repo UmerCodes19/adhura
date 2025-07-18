@@ -17,7 +17,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  z-index: 100;
+  z-index: 1;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   transition: transform 0.3s ease;
 }
@@ -375,6 +375,14 @@ body:hover .minimize-trigger {
   opacity: 0.6;
 }
 
+canvas {
+  filter: blur(1px) saturate(1.2) brightness(1.1);
+  
+  transition: opacity 1s ease;
+  opacity: 0.9;
+
+
+}
 
 
 .music-player-container.minimized {

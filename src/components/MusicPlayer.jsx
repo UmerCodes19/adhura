@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import './MusicPlayer.css';
+import Visualizer from './Visualizer';
 
-function MusicPlayer() {
+
+function MusicPlayer({ audioRef }) {
   const [playlist, setPlaylist] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -10,7 +12,9 @@ function MusicPlayer() {
   const [volume, setVolume] = useState(0.6);
   const [isMinimized, setIsMinimized] = useState(false);
   const fileInputRef = useRef(null);
-  const audioRef = useRef(null);
+  const [isAudioReady, setIsAudioReady] = useState(false);
+
+  
 
   useEffect(() => {
     const stored = JSON.parse(localStorage.getItem('playlist') || '[]');
@@ -56,6 +60,7 @@ function MusicPlayer() {
 
   const handlePlayPause = () => {
     const audio = audioRef.current;
+    
     if (!audio) return;
     if (isPlaying) {
       audio.pause();
@@ -70,6 +75,8 @@ function MusicPlayer() {
     setCurrentIndex((prev) => (prev + 1) % playlist.length);
     setIsPlaying(true);
   };
+
+  
 
   const handlePrev = () => {
     if (playlist.length === 0) return;
@@ -110,7 +117,11 @@ function MusicPlayer() {
   const currentSong = playlist[currentIndex];
 
   return (
+
+    
     <>
+
+     
       <input 
         type="file" 
         ref={fileInputRef}
@@ -132,12 +143,18 @@ function MusicPlayer() {
       
       <div className={`music-player-container ${isMinimized ? 'minimized' : ''}`}>
         <div className="music-player-bar">
-          <audio
-            ref={audioRef}
-            src={currentSong?.url}
-            onEnded={handleEnded}
-            autoPlay={isPlaying}
-          />
+         <>
+ <audio
+    ref={audioRef} // Now using the forwarded ref
+    src={currentSong?.url}
+    onCanPlay={() => setIsAudioReady(true)}
+    onEnded={handleEnded}
+    autoPlay={isPlaying}
+  />
+ 
+</>
+
+
 
           <div className="player-content">
             <div className="controls">
