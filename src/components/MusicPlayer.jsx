@@ -1,7 +1,7 @@
 // Optimized MusicPlayer.jsx
 import { useState, useEffect, useRef } from 'react';
 import './MusicPlayer.css';
-import { saveSongToDB, getAllSongsFromDB, deleteSongFromDB } from './idbHelpers';
+import { saveSongToDB, getAllSongsFromDB, deleteSongFromDB } from './idBHelpers';
 
 function MusicPlayer({ audioRef }) {
   const [playlist, setPlaylist] = useState([]);
