@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import './MusicPlayer.css';
-import Visualizer from './Visualizer';
-
+import { saveSongToDB, getAllSongsFromDB, deleteSongFromDB } from './idbHelpers';
 
 function MusicPlayer({ audioRef }) {
   const [playlist, setPlaylist] = useState([]);
@@ -13,26 +12,85 @@ function MusicPlayer({ audioRef }) {
   const [isMinimized, setIsMinimized] = useState(false);
   const fileInputRef = useRef(null);
   const [isAudioReady, setIsAudioReady] = useState(false);
+  const progressIntervalRef = useRef(null);
+  const prevSongUrlRef = useRef(null);
+  const [fileHashes, setFileHashes] = useState({});
 
   
 
-  useEffect(() => {
-    const stored = JSON.parse(localStorage.getItem('playlist') || '[]');
-    setPlaylist(stored);
-  }, []);
+   useEffect(() => {
+  const loadSongsFromIndexedDB = async () => {
+    try {
+      const storedSongs = await getAllSongsFromDB();
+      const reconstructed = storedSongs.map(song => ({
+        ...song,
+        url: URL.createObjectURL(song.blob),
+      }));
+      const hashes = reconstructed.reduce((acc, song) => {
+        acc[song.hash] = true;
+        return acc;
+      }, {});
+      setPlaylist(reconstructed);
+      setFileHashes(hashes);
+    } catch (err) {
+      console.error('Error loading from IndexedDB:', err);
+    }
+  };
 
-  useEffect(() => {
-    localStorage.setItem('playlist', JSON.stringify(playlist));
+  loadSongsFromIndexedDB();
+}, []);
+
+
+
+   useEffect(() => {
+    if (playlist.length > 0) {
+      // Only store metadata, not the actual files
+      const playlistMeta = playlist.map(song => ({
+        name: song.name,
+        hash: song.hash,
+        // Add any other metadata you want to persist
+      }));
+      localStorage.setItem('playlistMeta', JSON.stringify(playlistMeta));
+    }
   }, [playlist]);
 
+
+  const generateFileHash = async (file) => {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const arrayBuffer = e.target.result;
+        crypto.subtle.digest('SHA-256', arrayBuffer).then(hashBuffer => {
+          const hashArray = Array.from(new Uint8Array(hashBuffer));
+          const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+          resolve(hashHex);
+        });
+      };
+      reader.readAsArrayBuffer(file.slice(0, 1024)); // Only hash first 1KB for performance
+    });
+  };
+
   useEffect(() => {
-    const interval = setInterval(() => {
-      const audio = audioRef.current;
-      if (audio && audio.duration) {
-        setProgress((audio.currentTime / audio.duration) * 100);
+    // Clear any existing interval
+    if (progressIntervalRef.current) {
+      clearInterval(progressIntervalRef.current);
+    }
+
+    // Set up new interval only if playing
+    if (isPlaying) {
+      progressIntervalRef.current = setInterval(() => {
+        const audio = audioRef.current;
+        if (audio && !isNaN(audio.duration)) {
+          setProgress((audio.currentTime / audio.duration) * 100);
+        }
+      }, 500);
+    }
+
+    return () => {
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
       }
-    }, 500);
-    return () => clearInterval(interval);
+    };
   }, [isPlaying]);
 
   useEffect(() => {
@@ -41,33 +99,140 @@ function MusicPlayer({ audioRef }) {
     }
   }, [volume]);
 
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const handleCanPlay = () => {
+      setIsAudioReady(true);
+      if (isPlaying) {
+        audio.play().catch(e => {
+          console.error("Playback failed:", e);
+          setIsPlaying(false);
+        });
+      }
+    };
+
+    const handleError = () => {
+      console.error("Audio playback error");
+      setIsPlaying(false);
+    };
+
+    audio.addEventListener('canplay', handleCanPlay);
+    audio.addEventListener('error', handleError);
+
+    return () => {
+      audio.removeEventListener('canplay', handleCanPlay);
+      audio.removeEventListener('error', handleError);
+    };
+  }, [isPlaying]);
+
+ useEffect(() => {
+  const audio = audioRef.current;
+  if (!audio || !playlist.length) return;
+
+  const currentSong = playlist[currentIndex];
+  if (!currentSong) return;
+
+  // Only update src if the song URL changed
+  if (currentSong.url !== prevSongUrlRef.current) {
+    prevSongUrlRef.current = currentSong.url;
+    audio.src = currentSong.url;
+    audio.load();
+
+    if (isPlaying) {
+      audio.play().catch(e => {
+        console.error("Autoplay failed:", e);
+        setIsPlaying(false);
+      });
+    }
+  }
+}, [currentIndex, playlist, isPlaying]);
+
+
   const triggerFileInput = () => {
     fileInputRef.current.click();
   };
 
-  const handleAddSong = (e) => {
+   const handleAddSong = async (e) => {
     const files = Array.from(e.target.files);
-    const newSongs = files
-      .filter(file => file.type === 'audio/mpeg')
-      .map(file => ({ name: file.name, url: URL.createObjectURL(file) }));
     
-    setPlaylist(prev => [...prev, ...newSongs]);
-    if (playlist.length === 0 && newSongs.length > 0) {
-      setCurrentIndex(0);
-      setIsPlaying(true);
+    // Filter for audio files more efficiently
+    const audioFiles = files.filter(file => 
+      file.type.startsWith('audio/') || 
+      file.name.toLowerCase().endsWith('.mp3')
+    );
+
+    if (audioFiles.length === 0) {
+      alert('Please select valid audio files (MP3 recommended)');
+      return;
     }
+
+    // Process files in batches to avoid UI freezing
+    const batchSize = 5;
+    for (let i = 0; i < audioFiles.length; i += batchSize) {
+      const batch = audioFiles.slice(i, i + batchSize);
+      const newSongs = [];
+      
+      for (const file of batch) {
+        try {
+          const hash = await generateFileHash(file);
+          
+          // Skip if file already exists
+          if (!fileHashes[hash]) {
+            const url = URL.createObjectURL(file);
+            const blob = file.slice(); // Make sure it's stored clean
+const songObj = {
+  name: file.name.replace(/\.[^/.]+$/, ""),
+  hash,
+  blob
+};
+await saveSongToDB(songObj);
+
+newSongs.push({
+  ...songObj,
+  url: URL.createObjectURL(blob)
+});
+
+            setFileHashes(prev => ({ ...prev, [hash]: true }));
+          }
+        } catch (error) {
+          console.error('Error processing file:', file.name, error);
+        }
+      }
+
+      if (newSongs.length > 0) {
+        setPlaylist(prev => {
+          const updated = [...prev, ...newSongs];
+          // Auto-play first song if playlist was empty
+          if (prev.length === 0) {
+            setCurrentIndex(0);
+            setIsPlaying(true);
+          }
+          return updated;
+        });
+      }
+    }
+
+    // Reset input
+    e.target.value = '';
   };
 
-  const handlePlayPause = () => {
+  const handlePlayPause = async () => {
     const audio = audioRef.current;
+    if (!audio || !playlist.length) return;
     
-    if (!audio) return;
-    if (isPlaying) {
-      audio.pause();
-    } else {
-      audio.play();
+    try {
+      if (isPlaying) {
+        audio.pause();
+      } else {
+        await audio.play();
+      }
+      setIsPlaying(!isPlaying);
+    } catch (error) {
+      console.error("Playback error:", error);
+      setIsPlaying(false);
     }
-    setIsPlaying(!isPlaying);
   };
 
   const handleNext = () => {
@@ -76,8 +241,6 @@ function MusicPlayer({ audioRef }) {
     setIsPlaying(true);
   };
 
-  
-
   const handlePrev = () => {
     if (playlist.length === 0) return;
     setCurrentIndex((prev) => (prev - 1 + playlist.length) % playlist.length);
@@ -85,21 +248,38 @@ function MusicPlayer({ audioRef }) {
   };
 
   const handleRemove = (index) => {
-    const updated = [...playlist];
+     const updated = [...playlist];
+    const removedSong = updated[index];
+    
+    URL.revokeObjectURL(removedSong.url);
     updated.splice(index, 1);
     setPlaylist(updated);
+    deleteSongFromDB(removedSong.hash).catch(console.error);
+
+    setFileHashes(prev => {
+      const newHashes = { ...prev };
+      delete newHashes[removedSong.hash];
+      return newHashes;
+    });
+
     if (index === currentIndex) {
-      setCurrentIndex(0);
+      setCurrentIndex(Math.min(currentIndex, updated.length - 1));
       setIsPlaying(false);
+      if (updated.length === 0) {
+        audioRef.current.src = '';
+      }
     }
   };
 
   const handleSeek = (e) => {
+    const audio = audioRef.current;
+    if (!audio || isNaN(audio.duration)) return;
+    
     const width = e.currentTarget.offsetWidth;
     const clickX = e.nativeEvent.offsetX;
-    const duration = audioRef.current.duration;
+    const duration = audio.duration;
     const newTime = (clickX / width) * duration;
-    audioRef.current.currentTime = newTime;
+    audio.currentTime = newTime;
     setProgress((newTime / duration) * 100);
   };
 
@@ -117,53 +297,46 @@ function MusicPlayer({ audioRef }) {
   const currentSong = playlist[currentIndex];
 
   return (
-
-    
     <>
-
-     
       <input 
         type="file" 
         ref={fileInputRef}
-        accept=".mp3" 
+        accept="audio/*" // More flexible audio file acceptance
         onChange={handleAddSong} 
         className="file-input" 
         multiple
       />
 
       <div
-  className={`minimize-trigger ${isMinimized ? 'show-arrow' : ''}`}
-  onClick={() => setIsMinimized(!isMinimized)}
->
-  <svg width="20" height="20" viewBox="0 0 24 24" stroke="white" fill="none">
-    <path d={isMinimized ? "M5 15l7-7 7 7" : "M19 9l-7 7-7-7"} />
-  </svg>
-</div>
-
+        className={`minimize-trigger ${isMinimized ? 'show-arrow' : ''}`}
+        onClick={() => setIsMinimized(!isMinimized)}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" stroke="white" fill="none">
+          <path d={isMinimized ? "M5 15l7-7 7 7" : "M19 9l-7 7-7-7"} />
+        </svg>
+      </div>
       
       <div className={`music-player-container ${isMinimized ? 'minimized' : ''}`}>
         <div className="music-player-bar">
-         <>
- <audio
-    ref={audioRef} // Now using the forwarded ref
-    src={currentSong?.url}
-    onCanPlay={() => setIsAudioReady(true)}
-    onEnded={handleEnded}
-    autoPlay={isPlaying}
-  />
- 
-</>
-
-
-
+          <audio
+            ref={audioRef}
+            onEnded={handleEnded}
+            autoPlay={isPlaying}
+          />
+          
           <div className="player-content">
             <div className="controls">
-              <button onClick={handlePrev} className="control-btn" aria-label="Previous">
+              <button onClick={handlePrev} className="control-btn" aria-label="Previous" disabled={!playlist.length}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path d="M19 12H5M12 19l-7-7 7-7"/>
                 </svg>
               </button>
-              <button onClick={handlePlayPause} className="control-btn play-pause" aria-label={isPlaying ? "Pause" : "Play"}>
+              <button 
+                onClick={handlePlayPause} 
+                className="control-btn play-pause" 
+                aria-label={isPlaying ? "Pause" : "Play"}
+                disabled={!playlist.length}
+              >
                 {isPlaying ? (
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                     <rect x="6" y="4" width="4" height="16" rx="1"/>
@@ -175,7 +348,7 @@ function MusicPlayer({ audioRef }) {
                   </svg>
                 )}
               </button>
-              <button onClick={handleNext} className="control-btn" aria-label="Next">
+              <button onClick={handleNext} className="control-btn" aria-label="Next" disabled={!playlist.length}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path d="M5 12h14M12 5l7 7-7 7"/>
                 </svg>
@@ -227,12 +400,12 @@ function MusicPlayer({ audioRef }) {
                 onClick={() => setShowPlaylist(!showPlaylist)} 
                 className="action-btn"
                 aria-label={showPlaylist ? "Hide playlist" : "Show playlist"}
+                disabled={!playlist.length}
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path d="M3 12h18M3 6h18M3 18h18"/>
                 </svg>
               </button>
-              
             </div>
           </div>
         </div>
@@ -254,7 +427,10 @@ function MusicPlayer({ audioRef }) {
                     <span className="song-name">{song.name}</span>
                     <div className="song-actions">
                       <button 
-                        onClick={() => setCurrentIndex(index)} 
+                        onClick={() => {
+                          setCurrentIndex(index);
+                          setIsPlaying(true);
+                        }} 
                         className="play-btn"
                         aria-label="Play this song"
                       >
@@ -264,8 +440,9 @@ function MusicPlayer({ audioRef }) {
                       </button>
                       <button 
                         onClick={() => handleRemove(index)} 
-                        className="remove-btn"
                         aria-label="Remove this song"
+                                                className="play-btn1"
+
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                           <path d="M18 6L6 18M6 6l12 12"/>

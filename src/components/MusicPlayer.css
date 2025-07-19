@@ -270,7 +270,7 @@ border: 1px solid rgba(255, 255, 255, 0.1);
   gap: 4px;
 }
 
-.play-btn, .remove-btn {
+.play-btn {
   background: none;
   border: none;
   color: rgba(255, 255, 255, 0.6);
@@ -280,14 +280,31 @@ border: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
+  
+  
+}
+
+
+.play-btn1 {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  
+  
 }
 
 .play-btn:hover {
-  color: gold;
-  background: rgba(255, 215, 0, 0.1);
+  color: rgb(29, 211, 29);
+  background: rgba(28, 119, 6, 0.1);
 }
 
-.remove-btn:hover {
+.play-btn1:hover {
   color: #ff6b6b;
   background: rgba(255, 107, 107, 0.1);
 }
