@@ -6,7 +6,7 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
   const [nextBg, setNextBg] = useState('');
   const [fade, setFade] = useState(false);
   const [flashIntensity, setFlashIntensity] = useState(0);
-  const [zoomClass, setZoomClass] = useState('unzoomed');
+  const [zoomScale, setZoomScale] = useState(1); // Changed from zoomClass to zoomScale
 
   // Audio analysis refs
   const audioContextRef = useRef(null);
@@ -14,7 +14,14 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
   const sourceNodeRef = useRef(null);
   const animationIdRef = useRef(null);
   const bassHistoryRef = useRef([]);
-  const MAX_HISTORY = 5;
+   const MAX_HISTORY = 50; // Increased for better dynamic range
+  const peakHistoryRef = useRef([]);
+  const MAX_PEAK_HISTORY = 25;
+  const currentPeakRef = useRef(0);
+  const dynamicRangeRef = useRef(50); // Initial dynamic range
+
+
+  
 
   const getTimeBasedImages = () => {
     const hour = new Date().getHours();
@@ -44,10 +51,8 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
     }
   };
 
-
-  
   // Audio analysis setup
-  useEffect(() => {
+   useEffect(() => {
     if (!audioElement) return;
 
     const setupAudioAnalysis = () => {
@@ -56,9 +61,15 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
           audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
         }
 
+        if (audioContextRef.current.state === 'suspended') {
+          audioContextRef.current.resume().catch(err => {
+            console.error('Failed to resume audio context:', err);
+          });
+        }
+
         if (!analyserRef.current) {
           analyserRef.current = audioContextRef.current.createAnalyser();
-          analyserRef.current.fftSize = 64;
+          analyserRef.current.fftSize = 256; // Increased for better frequency resolution
           analyserRef.current.smoothingTimeConstant = 0.5;
         }
 
@@ -73,56 +84,102 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
 
         const analyzeAudio = () => {
           analyserRef.current.getByteFrequencyData(dataArray);
+
+          // Focus on lower frequencies (0-5) for better bass detection
+          const bassRange = dataArray.slice(0, 8);
+          const rawBass = bassRange.reduce((sum, value) => sum + value, 0) / bassRange.length;
+
+
+
+          // Track peaks and dynamic range
+          peakHistoryRef.current.push(rawBass);
+          if (peakHistoryRef.current.length > MAX_PEAK_HISTORY) {
+            peakHistoryRef.current.shift();
+          }
           
-          // Get bass frequencies (average of lowest 3 bins)
-          const rawBass = (dataArray[0] + dataArray[1] + dataArray[2]) / 3;
-          
-          // Add to history for smoothing
+          const currentMax = Math.max(...peakHistoryRef.current);
+          const currentMin = Math.min(...peakHistoryRef.current);
+          dynamicRangeRef.current = Math.max(40, currentMax - currentMin); // Ensure minimum range
+
+          // Adaptive threshold based on recent peaks
+          const threshold = currentMin + (dynamicRangeRef.current * 0.3);
+          const isBeat = rawBass > threshold;
+
           bassHistoryRef.current.push(rawBass);
           if (bassHistoryRef.current.length > MAX_HISTORY) {
             bassHistoryRef.current.shift();
           }
-          
-          // Calculate smoothed bass value
-          const smoothedBass = bassHistoryRef.current.reduce((a, b) => a + b, 0) / bassHistoryRef.current.length;
-          
-          // Dynamic scaling based on recent values
-          const dynamicMax = Math.max(150, ...bassHistoryRef.current);
-          const normalizedBass = Math.min(smoothedBass / dynamicMax, 1.5);
-          
-          // Apply flash effect with easing
-        // Apply flash effect with easing
-if (normalizedBass > 0.1) {
-  const intensity = Math.pow(normalizedBass, 2);
-  setFlashIntensity(intensity * 0.7); // flash
 
-  // 🔥 ADD ZOOM TRIGGER HERE
-  if (intensity > 0.2) {
-    setZoomClass('zoomed');
-  } else {
-    setZoomClass('unzoomed');
-  }
+          // Calculate intensity with more dynamic response
+          const normalizedBass = Math.min((rawBass - currentMin) / dynamicRangeRef.current, 1.5);
+          const intensity = Math.pow(normalizedBass, 2.5); // More dramatic curve
 
-} else {
-  setFlashIntensity(0);
-  setZoomClass('unzoomed');
-}
-
+          if (isBeat) {
+            // Flash effect - more pronounced on strong beats
+            setFlashIntensity(intensity * 0.8);
+            
+            // Zoom effect - more dynamic scaling
+            const targetZoom = 1 + (intensity * 0.25); // Increased zoom range
+            setZoomScale(targetZoom);
+            
+            // Store current peak for decay reference
+            currentPeakRef.current = intensity;
+          } else {
+            // Smooth decay when no beat is detected
+            const decayFactor = 0.92; // Slower decay
+            currentPeakRef.current *= decayFactor;
+            
+            setFlashIntensity(currentPeakRef.current * 0.3);
+            setZoomScale(1 + (currentPeakRef.current * 0.1));
+          }
 
           animationIdRef.current = requestAnimationFrame(analyzeAudio);
         };
 
-        analyzeAudio();
+        animationIdRef.current = requestAnimationFrame(analyzeAudio);
+
       } catch (error) {
         console.error('Audio analysis error:', error);
       }
     };
 
-    setupAudioAnalysis();
+    // Set up event listeners to handle audio play/pause
+    const handlePlay = () => {
+      if (audioContextRef.current?.state === 'suspended') {
+        audioContextRef.current.resume().catch(err => {
+          console.error('Failed to resume audio context:', err);
+        });
+      }
+      setupAudioAnalysis();
+    };
 
-    return () => {
+    const handlePause = () => {
       if (animationIdRef.current) {
         cancelAnimationFrame(animationIdRef.current);
+        animationIdRef.current = null;
+      }
+    };
+
+    audioElement.addEventListener('play', handlePlay);
+    audioElement.addEventListener('pause', handlePause);
+
+    // Initial setup if audio is already playing
+    if (!audioElement.paused) {
+      setupAudioAnalysis();
+    }
+
+    return () => {
+      audioElement.removeEventListener('play', handlePlay);
+      audioElement.removeEventListener('pause', handlePause);
+      
+      if (animationIdRef.current) {
+        cancelAnimationFrame(animationIdRef.current);
+      }
+      
+      // Clean up audio nodes when component unmounts
+      if (sourceNodeRef.current) {
+        sourceNodeRef.current.disconnect();
+        sourceNodeRef.current = null;
       }
     };
   }, [audioElement]);
@@ -144,13 +201,15 @@ if (normalizedBass > 0.1) {
     return () => clearTimeout(timeout);
   }, [selectedBg]);
 
-  return (
+ return (
     <>
       <div
         className="mood-bg bg-current"
         style={{ 
           backgroundImage: `url(${currentBg})`,
-          opacity: 1 - (flashIntensity * 0.3) // Slightly dim background during flash
+          opacity: 1 - (flashIntensity * 0.3),
+          transform: `scale(${zoomScale})`,
+          filter: `brightness(${1 - (flashIntensity * 0.2)})`
         }}
       />
       {fade && (
@@ -158,16 +217,20 @@ if (normalizedBass > 0.1) {
           className="mood-bg bg-fade"
           style={{ 
             backgroundImage: `url(${nextBg})`,
-            opacity: 1 - (flashIntensity * 0.3)
+            opacity: 1 - (flashIntensity * 0.3),
+            transform: `scale(${zoomScale})`,
+            filter: `brightness(${1 - (flashIntensity * 0.2)})`
           }}
         />
       )}
-      {/* Flash overlay */}
       <div
         className="audio-flash-overlay"
         style={{
           opacity: flashIntensity,
-          backgroundColor: `rgba(255, 255, 255, ${flashIntensity})`
+          background: `radial-gradient(circle at center, 
+            rgba(255, 255, 255, ${Math.min(flashIntensity * 1.2, 0.9)}) 0%, 
+            rgba(255, 255, 255, 0) 80%)`,
+          transition: `opacity ${50 + (flashIntensity * 30)}ms ease-out`
         }}
       />
     </>

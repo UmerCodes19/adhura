@@ -7,29 +7,27 @@
   background-size: cover;
   background-position: center;
   z-index: -1;
-  transition: opacity 0.8s ease-in-out;
+  transition: 
+    opacity 0.8s ease-in-out,
+    transform 0.15s cubic-bezier(0.1, 0.7, 0.6, 1.2), /* More elastic transition */
+    filter 0.2s ease-out;
+  transform-origin: center center;
+  will-change: transform, opacity, filter; /* Optimize for performance */
 }
 
 .bg-current {
-  filter: brightness(0.5);
   opacity: 1;
 }
 
 .bg-fade {
-  filter: brightness(0.5);
   opacity: 1;
   animation: fadeIn 0.8s ease-in-out;
 }
 
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
 }
-
 
 .audio-flash-overlay {
   position: fixed;
@@ -38,8 +36,8 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 998; /* Below mood-bg but above most content */
-  transition: opacity 50ms ease-out;
-  mix-blend-mode: overlay; /* Creates a nice blending effect */
+  z-index: 998;
+  mix-blend-mode: overlay;
+  transition: opacity 0.1s ease-out;
+  will-change: opacity;
 }
-

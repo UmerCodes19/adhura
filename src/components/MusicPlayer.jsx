@@ -1,3 +1,4 @@
+// Optimized MusicPlayer.jsx
 import { useState, useEffect, useRef } from 'react';
 import './MusicPlayer.css';
 import { saveSongToDB, getAllSongsFromDB, deleteSongFromDB } from './idbHelpers';
@@ -10,235 +11,193 @@ function MusicPlayer({ audioRef }) {
   const [showPlaylist, setShowPlaylist] = useState(false);
   const [volume, setVolume] = useState(0.6);
   const [isMinimized, setIsMinimized] = useState(false);
-  const fileInputRef = useRef(null);
   const [isAudioReady, setIsAudioReady] = useState(false);
-  const progressIntervalRef = useRef(null);
-  const prevSongUrlRef = useRef(null);
   const [fileHashes, setFileHashes] = useState({});
 
-  
-
-   useEffect(() => {
-  const loadSongsFromIndexedDB = async () => {
-    try {
-      const storedSongs = await getAllSongsFromDB();
-      const reconstructed = storedSongs.map(song => ({
-        ...song,
-        url: URL.createObjectURL(song.blob),
-      }));
-      const hashes = reconstructed.reduce((acc, song) => {
-        acc[song.hash] = true;
-        return acc;
-      }, {});
-      setPlaylist(reconstructed);
-      setFileHashes(hashes);
-    } catch (err) {
-      console.error('Error loading from IndexedDB:', err);
-    }
-  };
-
-  loadSongsFromIndexedDB();
-}, []);
-
-
-
-   useEffect(() => {
-    if (playlist.length > 0) {
-      // Only store metadata, not the actual files
-      const playlistMeta = playlist.map(song => ({
-        name: song.name,
-        hash: song.hash,
-        // Add any other metadata you want to persist
-      }));
-      localStorage.setItem('playlistMeta', JSON.stringify(playlistMeta));
-    }
-  }, [playlist]);
-
-
-  const generateFileHash = async (file) => {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const arrayBuffer = e.target.result;
-        crypto.subtle.digest('SHA-256', arrayBuffer).then(hashBuffer => {
-          const hashArray = Array.from(new Uint8Array(hashBuffer));
-          const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-          resolve(hashHex);
-        });
-      };
-      reader.readAsArrayBuffer(file.slice(0, 1024)); // Only hash first 1KB for performance
-    });
-  };
+  const fileInputRef = useRef(null);
+  const progressIntervalRef = useRef(null);
+  const prevSongUrlRef = useRef(null);
 
   useEffect(() => {
-    // Clear any existing interval
-    if (progressIntervalRef.current) {
-      clearInterval(progressIntervalRef.current);
-    }
+    const loadSongsFromIndexedDB = async () => {
+      try {
+        const storedSongs = await getAllSongsFromDB();
+        const reconstructed = storedSongs.map(song => ({ ...song }));
 
-    // Set up new interval only if playing
+        const hashes = reconstructed.reduce((acc, song) => {
+          acc[song.hash] = true;
+          return acc;
+        }, {});
+        setPlaylist(reconstructed);
+        setFileHashes(hashes);
+      } catch (err) {
+        console.error('Error loading from IndexedDB:', err);
+      }
+    };
+    loadSongsFromIndexedDB();
+  }, []);
+
+  useEffect(() => {
+    const savedIndex = parseInt(localStorage.getItem('currentIndex'), 10);
+    const savedTime = parseFloat(localStorage.getItem('currentTime'));
+    if (!isNaN(savedIndex)) setCurrentIndex(savedIndex);
+    if (!isNaN(savedTime) && audioRef.current) {
+      audioRef.current.currentTime = savedTime;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+
     if (isPlaying) {
       progressIntervalRef.current = setInterval(() => {
         const audio = audioRef.current;
         if (audio && !isNaN(audio.duration)) {
           setProgress((audio.currentTime / audio.duration) * 100);
+          localStorage.setItem('currentTime', audio.currentTime);
+          localStorage.setItem('currentIndex', currentIndex);
         }
       }, 500);
     }
 
-    return () => {
-      if (progressIntervalRef.current) {
-        clearInterval(progressIntervalRef.current);
-      }
-    };
-  }, [isPlaying]);
+    return () => clearInterval(progressIntervalRef.current);
+  }, [isPlaying, currentIndex]);
 
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = volume;
-    }
+    if (audioRef.current) audioRef.current.volume = volume;
   }, [volume]);
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    const handleCanPlay = () => {
-      setIsAudioReady(true);
-      if (isPlaying) {
-        audio.play().catch(e => {
-          console.error("Playback failed:", e);
-          setIsPlaying(false);
-        });
-      }
-    };
-
-    const handleError = () => {
-      console.error("Audio playback error");
-      setIsPlaying(false);
-    };
-
-    audio.addEventListener('canplay', handleCanPlay);
-    audio.addEventListener('error', handleError);
-
-    return () => {
-      audio.removeEventListener('canplay', handleCanPlay);
-      audio.removeEventListener('error', handleError);
-    };
-  }, [isPlaying]);
-
- useEffect(() => {
   const audio = audioRef.current;
-  if (!audio || !playlist.length) return;
+  if (!audio) return;
 
-  const currentSong = playlist[currentIndex];
-  if (!currentSong) return;
-
-  // Only update src if the song URL changed
-  if (currentSong.url !== prevSongUrlRef.current) {
-    prevSongUrlRef.current = currentSong.url;
-    audio.src = currentSong.url;
-    audio.load();
-
+  const handleCanPlay = () => {
+    setIsAudioReady(true);
     if (isPlaying) {
       audio.play().catch(e => {
-        console.error("Autoplay failed:", e);
+        console.warn('Autoplay error:', e);
         setIsPlaying(false);
       });
     }
-  }
-}, [currentIndex, playlist, isPlaying]);
-
-
-  const triggerFileInput = () => {
-    fileInputRef.current.click();
   };
 
-   const handleAddSong = async (e) => {
-    const files = Array.from(e.target.files);
-    
-    // Filter for audio files more efficiently
-    const audioFiles = files.filter(file => 
-      file.type.startsWith('audio/') || 
-      file.name.toLowerCase().endsWith('.mp3')
-    );
+  const handleError = () => {
+    console.error('Audio error');
+    setIsPlaying(false);
+  };
 
-    if (audioFiles.length === 0) {
-      alert('Please select valid audio files (MP3 recommended)');
-      return;
+  audio.addEventListener('canplay', handleCanPlay);
+  audio.addEventListener('error', handleError);
+
+  return () => {
+    audio.removeEventListener('canplay', handleCanPlay);
+    audio.removeEventListener('error', handleError);
+  };
+}, [isPlaying]);
+
+
+ useEffect(() => {
+  const audio = audioRef.current;
+  const currentSong = playlist[currentIndex];
+  if (!audio || !currentSong) return;
+
+  // Clean up previous blob URL
+  if (prevSongUrlRef.current) {
+    URL.revokeObjectURL(prevSongUrlRef.current);
+  }
+
+  const newUrl = URL.createObjectURL(currentSong.blob);
+  prevSongUrlRef.current = newUrl;
+  audio.src = newUrl;
+  audio.load();
+
+  // Don't try to auto-play here — let the canplay handler trigger it
+  setIsAudioReady(false);
+
+  return () => {
+    if (prevSongUrlRef.current) {
+      URL.revokeObjectURL(prevSongUrlRef.current);
+      prevSongUrlRef.current = null;
     }
+  };
+}, [currentIndex, playlist]);
 
-    // Process files in batches to avoid UI freezing
-    const batchSize = 5;
-    for (let i = 0; i < audioFiles.length; i += batchSize) {
-      const batch = audioFiles.slice(i, i + batchSize);
-      const newSongs = [];
-      
-      for (const file of batch) {
-        try {
-          const hash = await generateFileHash(file);
-          
-          // Skip if file already exists
-          if (!fileHashes[hash]) {
-            const url = URL.createObjectURL(file);
-            const blob = file.slice(); // Make sure it's stored clean
-const songObj = {
-  name: file.name.replace(/\.[^/.]+$/, ""),
-  hash,
-  blob
-};
-await saveSongToDB(songObj);
 
-newSongs.push({
-  ...songObj,
-  url: URL.createObjectURL(blob)
+
+  
+
+  const generateFileHash = async (file) => {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        crypto.subtle.digest('SHA-256', e.target.result).then(hashBuffer => {
+          const hashArray = Array.from(new Uint8Array(hashBuffer));
+          resolve(hashArray.map(b => b.toString(16).padStart(2, '0')).join(''));
+        });
+      };
+      reader.readAsArrayBuffer(file.slice(0, 64 * 1024));
+    });
+  };
+
+  const handleAddSong = async (e) => {
+    const files = Array.from(e.target.files).filter(file => file.type.startsWith('audio/') || file.name.toLowerCase().endsWith('.mp3'));
+    if (files.length === 0) return alert('Select valid audio files');
+
+    for (const file of files) {
+      try {
+        const hash = await generateFileHash(file);
+        if (!fileHashes[hash]) {
+          const blob = file.slice();
+          const songObj = { name: file.name.replace(/\.[^/.]+$/, ""), hash, blob };
+                    setPlaylist(prev => {
+  const updated = [...prev, songObj];
+  if (prev.length === 0) {
+    setCurrentIndex(0);
+    setIsPlaying(true);
+  }
+  return updated;
 });
 
-            setFileHashes(prev => ({ ...prev, [hash]: true }));
-          }
-        } catch (error) {
-          console.error('Error processing file:', file.name, error);
-        }
-      }
 
-      if (newSongs.length > 0) {
-        setPlaylist(prev => {
-          const updated = [...prev, ...newSongs];
-          // Auto-play first song if playlist was empty
-          if (prev.length === 0) {
+          try {
+            await saveSongToDB(songObj);
+          } catch (e) {
+            if (e.name === 'QuotaExceededError') {
+              alert('Storage limit reached. Delete some songs.');
+              return;
+            }
+          }
+          
+          setFileHashes(prev => ({ ...prev, [hash]: true }));
+          if (playlist.length === 0) {
             setCurrentIndex(0);
             setIsPlaying(true);
           }
-          return updated;
-        });
+        }
+      } catch (err) {
+        console.error('Error hashing file', err);
       }
     }
-
-    // Reset input
     e.target.value = '';
   };
 
   const handlePlayPause = async () => {
     const audio = audioRef.current;
     if (!audio || !playlist.length) return;
-    
+
     try {
-      if (isPlaying) {
-        audio.pause();
-      } else {
-        await audio.play();
-      }
+      isPlaying ? audio.pause() : await audio.play();
       setIsPlaying(!isPlaying);
     } catch (error) {
-      console.error("Playback error:", error);
       setIsPlaying(false);
     }
   };
 
   const handleNext = () => {
-    if (playlist.length === 0) return;
-    setCurrentIndex((prev) => (prev + 1) % playlist.length);
-    setIsPlaying(true);
+    if (playlist.length > 0) {
+      setCurrentIndex((prev) => (prev + 1) % playlist.length);
+      setIsPlaying(true);
+    }
   };
 
   const handlePrev = () => {
@@ -247,55 +206,40 @@ newSongs.push({
     setIsPlaying(true);
   };
 
+
   const handleRemove = (index) => {
-     const updated = [...playlist];
-    const removedSong = updated[index];
-    
-    URL.revokeObjectURL(removedSong.url);
-    updated.splice(index, 1);
+    const updated = [...playlist];
+    const removed = updated.splice(index, 1)[0];
+if (prevSongUrlRef.current) {
+  URL.revokeObjectURL(prevSongUrlRef.current);
+  prevSongUrlRef.current = null;
+}
+    deleteSongFromDB(removed.hash).catch(console.error);
+    setFileHashes(prev => { const h = { ...prev }; delete h[removed.hash]; return h; });
     setPlaylist(updated);
-    deleteSongFromDB(removedSong.hash).catch(console.error);
-
-    setFileHashes(prev => {
-      const newHashes = { ...prev };
-      delete newHashes[removedSong.hash];
-      return newHashes;
-    });
-
     if (index === currentIndex) {
-      setCurrentIndex(Math.min(currentIndex, updated.length - 1));
+      setCurrentIndex(0);
       setIsPlaying(false);
-      if (updated.length === 0) {
-        audioRef.current.src = '';
-      }
+      if (updated.length === 0) audioRef.current.src = '';
     }
   };
 
   const handleSeek = (e) => {
     const audio = audioRef.current;
     if (!audio || isNaN(audio.duration)) return;
-    
     const width = e.currentTarget.offsetWidth;
-    const clickX = e.nativeEvent.offsetX;
-    const duration = audio.duration;
-    const newTime = (clickX / width) * duration;
+    const newTime = (e.nativeEvent.offsetX / width) * audio.duration;
     audio.currentTime = newTime;
-    setProgress((newTime / duration) * 100);
+    setProgress((newTime / audio.duration) * 100);
   };
 
-  const handleEnded = () => {
-    handleNext();
-  };
+  const handleEnded = () => handleNext();
 
-  const formatTime = (time) => {
-    if (isNaN(time)) return '0:00';
-    const mins = Math.floor(time / 60);
-    const secs = Math.floor(time % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
+  const triggerFileInput = () => fileInputRef.current.click();
+  const formatTime = (time) => isNaN(time) ? '0:00' : `${Math.floor(time / 60)}:${Math.floor(time % 60).toString().padStart(2, '0')}`;
   const currentSong = playlist[currentIndex];
 
+  // Return your full JSX here (truncated due to length limits)
   return (
     <>
       <input 

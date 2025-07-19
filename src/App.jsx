@@ -44,6 +44,11 @@ function App() {
     const audioRef = useRef(null);
 
 
+     useEffect(() => {
+    // This ensures the audio element is available when MoodBackground mounts
+    audioRef.current = new Audio();
+  }, []);
+
   // 🔐 Handle Firebase Auth
   useEffect(() => {
     const checkAuth = async () => {
@@ -149,7 +154,7 @@ function App() {
       <MoodBackground
   weather={weather}
   selectedBg={selectedBg}
-  key={selectedBg}
+ 
   audioElement={audioRef.current} // Pass the audio element reference
 />
 

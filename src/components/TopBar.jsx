@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import './TopBar.css';
 import WallpaperSettings from './WallpaperSettings';
 import QuoteSettings from './QuoteSettings';
@@ -31,6 +31,11 @@ function TopBar({
     });
     return () => unsub();
   }, []);
+
+const handleWallpaperSelect = useCallback((url) => {
+    onWallpaperSelect(url);
+  }, [onWallpaperSelect]);
+
 
  const handleLogin = () => {
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -145,7 +150,7 @@ useEffect(() => {
                   )}
                 </div>
               ) : activeTab === 'Wallpaper' ? (
-                <WallpaperSettings onWallpaperSelect={onWallpaperSelect} />
+                <WallpaperSettings onWallpaperSelect={handleWallpaperSelect} />
               ) : activeTab === 'Quotes' ? (
                 <QuoteSettings
                   quoteMode={quoteMode}
