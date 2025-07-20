@@ -101,11 +101,12 @@ useEffect(() => {
   )}
 </div>
       <div className="top-bar">
-        <div className="weather-buttons">
-          <button title="Rain" onClick={() => onWeatherChange('rain')}>🌧️</button>
-          <button title="Sun" onClick={() => onWeatherChange('sun')}>☀️</button>
-          <button title="Wind" onClick={() => onWeatherChange('wind')}>🌬️</button>
-        </div>
+<div className="weather-buttons">
+  <button title="Reset" onClick={() => onWeatherChange('none')}>❌</button>
+  <button title="Rain" onClick={() => onWeatherChange('rain')}>🌧️</button>
+  <button title="Sun" onClick={() => onWeatherChange('sun')}>☀️</button>
+  <button title="Wind" onClick={() => onWeatherChange('wind')}>🌬️</button>
+</div>
 
         
       </div>

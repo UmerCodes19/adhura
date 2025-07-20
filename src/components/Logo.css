@@ -1,52 +1,59 @@
+@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@200..900&display=swap');
+
 .logo-container {
   position: fixed;
-  top: -127px;
-  left: 10px; /* Increase to move it right (e.g., 80px or 100px) */
-  
-  z-index: 5;
-}
-.logo-container img {
-  width: 350px;
-  height: auto;
-  transition: filter 0.3s ease, transform 0.4s ease;
-  will-change: transform, filter;
+  left: 70px;
+  top: 15px;
+  z-index: 15;
+  cursor: pointer;
+  pointer-events: auto;
+  background: none;
 }
 
-/* 🔥 On hover: subtle glow */
-.logo-container:hover img {
-  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.6));
-  transform: scale(1.05);
+.logo-text {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 48px;
+  font-weight: 700;
+  color: #fcb900;
+  background: none;
+    text-shadow:0px 1px #000000;
+
 }
 
-/* ✂️ On click: classy "split and fade" */
-.logo-container.split img {
-  animation: splitFade 0.6s forwards ease;
+.logo-letter {
+  display: inline-block;
+  transition: text-shadow 0.1s ease, transform 0.1s ease;
 }
 
-/* Split + fade effect */
-@keyframes splitFade {
-  0% {
-    transform: scale(1) translateY(0);
-    opacity: 1;
-  }
-  40% {
-    transform: scale(1.05) translateY(-5px);
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(1) translateY(0);
-    opacity: 1;
-  }
+.logo-letter:hover {
+  text-shadow:
+    0 0 10px rgba(252, 185, 0, 0.6),
+    0 0 20px rgba(252, 185, 0, 0.4),
+    0 0 40px rgba(252, 185, 0, 0.2);
+  transform:scaleY(1.1)
 }
 
 
-@media (max-width: 600px) {
+
+@media (max-width: 768px) {
   .logo-container {
-    top: -70px; /* was 10px, now lifted more */
-    left: -10px;
+    left: 30px;
+    top: 10px;
   }
 
-  .logo-container img {
-    width: 200px; /* slightly larger */
+  .logo-text {
+    font-size: 36px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .logo-container {
+    left: 37px;
+    top: 8px;
+  }
+
+  .logo-text {
+    font-size: 32px;
   }
 }

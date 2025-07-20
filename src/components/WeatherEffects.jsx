@@ -18,12 +18,23 @@ function WeatherEffects({ weather }) {
   }, [weather]);
 
   useEffect(() => {
-    // Wait before unmounting previous weather
+    // If weather is 'none', immediately clear visible weather
+    if (weather === 'none') {
+      setVisibleWeather('none');
+      return;
+    }
+    
+    // Otherwise, wait before unmounting previous weather
     if (weather !== visibleWeather) {
       const timeout = setTimeout(() => setVisibleWeather(weather), 500); // delay unmount
       return () => clearTimeout(timeout);
     }
   }, [weather]);
+
+  // Return null if weather is 'none'
+  if (weather === 'none' && visibleWeather === 'none') {
+    return null;
+  }
 
   return (
     <>
@@ -74,8 +85,6 @@ function WeatherEffects({ weather }) {
           </div>
         </div>
       )}
-
-      
     </>
   );
 }

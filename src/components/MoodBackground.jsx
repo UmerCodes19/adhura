@@ -82,59 +82,102 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
         const bufferLength = analyserRef.current.frequencyBinCount;
         const dataArray = new Uint8Array(bufferLength);
 
-        const analyzeAudio = () => {
-          analyserRef.current.getByteFrequencyData(dataArray);
+       const analyzeAudio = () => {
+          const analyser = analyserRef.current;
+          if (!analyser) return;
 
-          // Focus on lower frequencies (0-5) for better bass detection
-          const bassRange = dataArray.slice(0, 8);
-          const rawBass = bassRange.reduce((sum, value) => sum + value, 0) / bassRange.length;
+          // Get frequency domain data
+          const bufferLength = analyser.frequencyBinCount;
+          const dataArray = new Uint8Array(bufferLength);
+          analyser.getByteFrequencyData(dataArray);
 
+          // 1. Define frequency ranges more precisely
+          const bassBins = dataArray.slice(0, 10);  // Lower bass range (0-172Hz for 44.1kHz sample rate)
+          const lowMidBins = dataArray.slice(10, 30); // 172-516Hz
+          const midBins = dataArray.slice(30, 60); // 516-1032Hz
+          
+          // Calculate energies
+          const bassEnergy = bassBins.reduce((a, b) => a + b, 0) / bassBins.length;
+          const lowMidEnergy = lowMidBins.reduce((a, b) => a + b, 0) / lowMidBins.length;
+          const midEnergy = midBins.reduce((a, b) => a + b, 0) / midBins.length;
 
+          // 2. Time-domain analysis with debounce
+          const timeData = new Uint8Array(analyser.fftSize);
+          analyser.getByteTimeDomainData(timeData);
+          let sum = 0;
+          for (let i = 0; i < timeData.length; i++) {
+            const centered = timeData[i] - 128;
+            sum += centered * centered;
+          }
+          const rms = Math.sqrt(sum / timeData.length) * 60;
 
-          // Track peaks and dynamic range
-          peakHistoryRef.current.push(rawBass);
+          // 3. Weighted energy combination favoring bass but requiring mids
+          const combinedEnergy = (bassEnergy * 0.6) + (lowMidEnergy * 0.3) + (midEnergy * 0.1) + (rms * 0.2);
+
+          // 4. Improved dynamic range tracking with longer history
+          peakHistoryRef.current.push(combinedEnergy);
           if (peakHistoryRef.current.length > MAX_PEAK_HISTORY) {
             peakHistoryRef.current.shift();
           }
-          
+
           const currentMax = Math.max(...peakHistoryRef.current);
           const currentMin = Math.min(...peakHistoryRef.current);
-          dynamicRangeRef.current = Math.max(40, currentMax - currentMin); // Ensure minimum range
-
-          // Adaptive threshold based on recent peaks
-          const threshold = currentMin + (dynamicRangeRef.current * 0.3);
-          const isBeat = rawBass > threshold;
-
-          bassHistoryRef.current.push(rawBass);
-          if (bassHistoryRef.current.length > MAX_HISTORY) {
-            bassHistoryRef.current.shift();
+          const currentAvg = peakHistoryRef.current.reduce((a, b) => a + b, 0) / peakHistoryRef.current.length;
+          
+          // Only update dynamic range if we have enough history
+          if (peakHistoryRef.current.length >= MAX_PEAK_HISTORY / 2) {
+            dynamicRangeRef.current = Math.max(30, currentMax - currentMin);
           }
 
-          // Calculate intensity with more dynamic response
-          const normalizedBass = Math.min((rawBass - currentMin) / dynamicRangeRef.current, 1.5);
-          const intensity = Math.pow(normalizedBass, 2.5); // More dramatic curve
+          // 5. More sophisticated beat detection
+          const threshold = currentAvg + (dynamicRangeRef.current * 0.15);
+          const isStrongBeat = combinedEnergy > (currentAvg + dynamicRangeRef.current * 0.35);
+          const isBeat = combinedEnergy > threshold;
 
-          if (isBeat) {
-            // Flash effect - more pronounced on strong beats
-            setFlashIntensity(intensity * 0.8);
-            
-            // Zoom effect - more dynamic scaling
-            const targetZoom = 1 + (intensity * 0.25); // Increased zoom range
-            setZoomScale(targetZoom);
-            
-            // Store current peak for decay reference
-            currentPeakRef.current = intensity;
+          // 6. Require minimum volume before reacting
+          const isVolumeSufficient = currentAvg > 20;
+
+          // 7. Normalize intensity with smoothing
+          let normalized = 0;
+          if (dynamicRangeRef.current > 0 && isVolumeSufficient) {
+            normalized = Math.min((combinedEnergy - currentMin) / dynamicRangeRef.current, 1.2);
+          }
+          
+          // Apply non-linear scaling with damping
+          let intensity = 0;
+          if (isStrongBeat) {
+            intensity = Math.pow(normalized, 2.2) * 0.9;
+          } else if (isBeat) {
+            intensity = Math.pow(normalized, 1.8) * 0.6;
+          }
+
+          // 8. Visual effects with damping
+          if (isVolumeSufficient) {
+            if (isStrongBeat) {
+              setFlashIntensity(intensity * 0.7);
+              setZoomScale(1 + (intensity * 0.15)); // Reduced zoom effect
+              currentPeakRef.current = intensity;
+            } else if (isBeat) {
+              setFlashIntensity(intensity * 0.4);
+              setZoomScale(1 + (intensity * 0.08));
+              currentPeakRef.current = intensity * 0.7;
+            } else {
+              // Gentle decay when no beat
+              currentPeakRef.current *= 0.85;
+              setFlashIntensity(currentPeakRef.current * 0.2);
+              setZoomScale(1 + (currentPeakRef.current * 0.03));
+            }
           } else {
-            // Smooth decay when no beat is detected
-            const decayFactor = 0.92; // Slower decay
-            currentPeakRef.current *= decayFactor;
-            
-            setFlashIntensity(currentPeakRef.current * 0.3);
-            setZoomScale(1 + (currentPeakRef.current * 0.1));
+            // Reset effects when volume is too low
+            currentPeakRef.current = 0;
+            setFlashIntensity(0);
+            setZoomScale(1);
           }
 
+          // Loop again
           animationIdRef.current = requestAnimationFrame(analyzeAudio);
         };
+
 
         animationIdRef.current = requestAnimationFrame(analyzeAudio);
 

@@ -257,7 +257,7 @@
 .greeting-message {
   position: fixed;
   top: 23px;
-  right: 250px;
+  right: 270px;
   font-family: 'Inter', sans-serif;
   font-size: 1.3rem;
   font-weight: 500;
@@ -265,6 +265,8 @@
   z-index: 15;
   cursor: default;
   transition: transform 0.2s ease, opacity 0.2s ease;
+  text-shadow:0px 1px #000000;
+ ;
 }
 
 .greeting-message:hover {
@@ -336,8 +338,9 @@
 
   .greeting-message {
     top: 80px;
-    right: 150px;
-    font-size: 1rem;
+    bottom: 10px;
+    right: 155px;
+    font-size: 1.5rem;
   }
 }
 
@@ -375,3 +378,43 @@
 
 
 
+/* Mobile adjustments */
+@media (max-width: 600px) {
+  .top-bar {
+    top: 8px;
+    right: 60px;
+    gap: 4px;
+    padding: 4px 6px;
+    border-radius: 8px;
+  }
+
+  .weather-buttons button {
+    font-size: 0.8rem;
+    padding: 3px;
+    width: 26px;
+    height: 26px;
+  }
+
+  .floating-settings-btn {
+    top: 8px;
+    right: 15px;
+    font-size: 1rem;
+    width: 32px;
+    height: 32px;
+  }
+
+  
+}
+
+/* For very small screens */
+@media (max-width: 400px) {
+  .top-bar {
+    right: 55px;
+  }
+  
+  .weather-buttons button {
+    width: 24px;
+    height: 24px;
+    font-size: 0.75rem;
+  }
+}

@@ -251,13 +251,23 @@
 
 
 .drag-area {
-  width: 95%;
-  height: 40px;
-  margin-top: 2.5%;
+  width: 99%;
+  height: 15%;
+  margin-top: 3%;
   cursor: grab;
   position: absolute;
   top: 0;
-  left: 2.5%;
   z-index: 100;
+}
+
+
+@media (max-width: 480px) {
+  .drag-area {
+  width: 90%;
+  height: 25%;
+  margin-top: 8%;
+  
  
+}
+
 }

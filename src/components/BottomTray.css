@@ -78,3 +78,38 @@
     display: none;
   }
 }
+
+
+.hint-message {
+  position: absolute;
+  bottom: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: rgba(0, 0, 0, 0.7);
+  color: white;
+  padding: 10px 15px;
+  border-radius: 20px;
+  font-size: 14px;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: 80%;
+  text-align: center;
+  z-index: 10;
+}
+
+.hint-message.visible {
+  opacity: 1;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+  .hint-message {
+    font-size: 12px;
+    padding: 8px 12px;
+  bottom: 140px;
+    white-space: normal;
+    width: 80%;
+  }
+}
