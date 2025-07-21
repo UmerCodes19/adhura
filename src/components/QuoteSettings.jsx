@@ -7,71 +7,125 @@ import './QuoteSettings.css';
 function QuoteSettings({ quoteMode, setQuoteMode, personalQuotes, setPersonalQuotes }) {
   const [newQuote, setNewQuote] = useState('');
   const [newAuthor, setNewAuthor] = useState('');
-  const [user, setUser] = useState(null); // Track user
+  const [user, setUser] = useState(null);
+  const [selectedQuoteIndex, setSelectedQuoteIndex] = useState(-1);
 
-  // ✅ Listen to auth state
+
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (u) => {
-      setUser(u);
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setUser(user);
     });
-    return () => unsubscribe();
+    return () => unsub();
   }, []);
-
-  // ✅ Load quotes when user is available
+  // ✅ Load quotes and selection when user is available
   useEffect(() => {
-    if (user) {
-      const loadQuotes = async () => {
-        try {
-          const docRef = doc(db, "users", user.uid);
-          const snap = await getDoc(docRef);
-          if (snap.exists() && snap.data().quotes) {
-            setPersonalQuotes(snap.data().quotes);
-            console.log('[Firestore] Quotes loaded for user', user.uid);
-          } else {
-            console.log('[Firestore] No quotes found for user');
-          }
-        } catch (err) {
-          console.error('[Firestore] Error loading quotes:', err);
-        }
-      };
-      loadQuotes();
-    }
-  }, [user]);
+  if (user) {
+    const loadQuotes = async () => {
+      try {
+        const docRef = doc(db, "users", user.uid);
+        const snap = await getDoc(docRef);
 
-  const saveQuotesToFirestore = async (quotes) => {
+        if (snap.exists()) {
+          const data = snap.data();
+
+          if (data.quotes) {
+            setPersonalQuotes(data.quotes);
+          }
+
+          if (data.selectedQuoteIndex !== undefined) {
+            setSelectedQuoteIndex(data.selectedQuoteIndex);
+          }
+
+          // ✅ FIXED: Now properly inside the data block
+          if (data.quoteMode) {
+            setQuoteMode(data.quoteMode);
+          }
+        }
+      } catch (err) {
+        console.error('Error loading quotes:', err);
+      }
+    };
+    loadQuotes();
+  }
+}, [user]);
+
+
+   const saveQuotesToFirestore = async (quotes, selectedIdx, mode) => {
     if (!user) return;
     try {
-      const docRef = doc(db, "users", user.uid);
-      await setDoc(docRef, { quotes }, { merge: true });
-      console.log('[Firestore] Quotes saved for user', user.uid);
+      await setDoc(doc(db, "users", user.uid), {
+        quotes,
+        selectedQuoteIndex: selectedIdx,
+        quoteMode: mode
+      }, { merge: true });
     } catch (err) {
-      console.error('[Firestore] Error saving quotes:', err);
+      console.error('Error saving:', err);
     }
   };
 
-  const addQuote = () => {
+
+  const addQuote = async () => {
     if (newQuote.trim()) {
-      const quoteObj = { quote: newQuote.trim(), author: newAuthor.trim() || 'Anonymous' };
+      const quoteObj = { 
+        quote: newQuote.trim(), 
+        author: newAuthor.trim() || 'Anonymous' 
+      };
       const updated = [...personalQuotes, quoteObj];
+      const newIndex = updated.length - 1;
+      
       setPersonalQuotes(updated);
+      setSelectedQuoteIndex(newIndex);
       setNewQuote('');
       setNewAuthor('');
-      saveQuotesToFirestore(updated);
+      
+await saveQuotesToFirestore(updated, newIndex, quoteMode);
     }
   };
 
-  const deleteQuote = (index) => {
+  const deleteQuote = async (index) => {
     const updated = [...personalQuotes];
     updated.splice(index, 1);
+    
+    let newSelectedIndex = selectedQuoteIndex;
+    if (index === selectedQuoteIndex) {
+      newSelectedIndex = -1; // Reset selection if deleting selected quote
+    } else if (index < selectedQuoteIndex) {
+      newSelectedIndex = selectedQuoteIndex - 1; // Adjust index
+    }
+    
     setPersonalQuotes(updated);
-    saveQuotesToFirestore(updated);
+    setSelectedQuoteIndex(newSelectedIndex);
+await saveQuotesToFirestore(updated, newSelectedIndex, quoteMode);
+  };
+
+  const selectQuote = async (index) => {
+    setSelectedQuoteIndex(index);
+await saveQuotesToFirestore(personalQuotes, index, quoteMode);
   };
 
   return (
     <div className="quote-settings">
       <div className="quote-mode-buttons">
-        <button onClick={() => setQuoteMode('default')} className={quoteMode === 'default' ? 'active' : ''}>Default</button>
-        <button onClick={() => setQuoteMode('personal')} className={quoteMode === 'personal' ? 'active' : ''}>Personal</button>
+       <button 
+  onClick={() => {
+    setQuoteMode('default');
+    saveQuotesToFirestore(personalQuotes, selectedQuoteIndex, 'default');
+  }} 
+  className={quoteMode === 'default' ? 'active' : ''}
+>
+  Default
+</button>
+
+<button 
+  onClick={() => {
+    setQuoteMode('personal');
+    saveQuotesToFirestore(personalQuotes, selectedQuoteIndex, 'personal');
+  }} 
+  className={quoteMode === 'personal' ? 'active' : ''}
+>
+  Personal
+</button>
+
       </div>
 
       {quoteMode === 'personal' && (
@@ -94,11 +148,11 @@ function QuoteSettings({ quoteMode, setQuoteMode, personalQuotes, setPersonalQuo
 
           <div className="quote-list">
             {personalQuotes.map((q, idx) => (
-              <div key={idx} className="quote-item">
-                <p>“{q.quote}” — <strong>{q.author}</strong></p>
-                <button onClick={() => deleteQuote(idx)}>🗑️</button>
-              </div>
-            ))}
+    <div key={idx} className={`quote-item ${idx === selectedQuoteIndex ? 'selected' : ''}`}>
+      <p onClick={() => selectQuote(idx)}>“{q.quote}” — <strong>{q.author}</strong></p>
+      <button onClick={() => deleteQuote(idx)}>🗑️</button>
+    </div>
+  ))}
           </div>
         </>
       )}

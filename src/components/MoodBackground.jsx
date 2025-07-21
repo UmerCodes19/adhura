@@ -228,20 +228,19 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
   }, [audioElement]);
 
   useEffect(() => {
-    const newBg = selectedBg || (
-      getTimeBasedImages()[Math.floor(Math.random() * getTimeBasedImages().length)]
-      + "?auto=format&fit=crop&w=1400&q=80"
-    );
-
-    setNextBg(newBg);
-    setFade(true);
-
-    const timeout = setTimeout(() => {
-      setCurrentBg(newBg);
-      setFade(false);
-    }, 800);
-
-    return () => clearTimeout(timeout);
+    if (selectedBg) {
+      setNextBg(selectedBg);
+      setFade(true);
+      const timeout = setTimeout(() => {
+        setCurrentBg(selectedBg);
+        setFade(false);
+      }, 800);
+      return () => clearTimeout(timeout);
+    } else {
+      // Fall back to default if no selectedBg
+      const defaultBg = getTimeBasedImages()[0] + "?auto=format&fit=crop&w=1400&q=80";
+      setCurrentBg(defaultBg);
+    }
   }, [selectedBg]);
 
  return (

@@ -2,8 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import './TopBar.css';
 import WallpaperSettings from './WallpaperSettings';
 import QuoteSettings from './QuoteSettings';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 
-import { auth, provider, signInWithPopup, signOut } from '../firebase';
+import { auth, provider, signInWithPopup, signOut, db } from '../firebase';
 
 import { isMobile } from 'react-device-detect';
 import { signInWithRedirect, getRedirectResult } from 'firebase/auth';
@@ -25,12 +26,42 @@ function TopBar({
 
   const tabs = ['Profile', 'Wallpaper', 'Quotes', 'Reminders', 'System'];
 
-  useEffect(() => {
-    const unsub = auth.onAuthStateChanged((user) => {
-      setUser(user);
-    });
-    return () => unsub();
-  }, []);
+ useEffect(() => {
+  const unsub = auth.onAuthStateChanged(async (user) => {
+    setUser(user);
+    if (user) {
+      try {
+        const docRef = doc(db, "users", user.uid);
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          const data = snap.data();
+          
+          if (data.selectedWallpaper) {
+            onWallpaperSelect(data.selectedWallpaper);
+          }
+          
+          if (data.quotes) {
+            setPersonalQuotes(data.quotes);
+          }
+          
+          if (data.quoteMode) {
+            setQuoteMode(data.quoteMode);
+          }
+          
+          // Remove this line - let QuoteSettings handle it
+          // if (data.selectedQuoteIndex !== undefined) {
+          //   setSelectedQuoteIndex(data.selectedQuoteIndex);
+          // }
+        }
+      } catch (error) {
+        console.error("Error loading initial settings:", error);
+      }
+    }
+  });
+  return () => unsub();
+}, []);
+
+ 
 
 const handleWallpaperSelect = useCallback((url) => {
     onWallpaperSelect(url);
@@ -154,11 +185,11 @@ useEffect(() => {
                 <WallpaperSettings onWallpaperSelect={handleWallpaperSelect} />
               ) : activeTab === 'Quotes' ? (
                 <QuoteSettings
-                  quoteMode={quoteMode}
-                  setQuoteMode={setQuoteMode}
-                  personalQuotes={personalQuotes}
-                  setPersonalQuotes={setPersonalQuotes}
-                />
+  quoteMode={quoteMode}
+  setQuoteMode={setQuoteMode}
+  personalQuotes={personalQuotes}
+  setPersonalQuotes={setPersonalQuotes}
+/>
               ) : (
                 <>
                   <h3>{activeTab}</h3>
