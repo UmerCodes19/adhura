@@ -4,6 +4,10 @@ import { db } from '../firebase';
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import axios from 'axios';
+import morning from '../assets/wallpapers/morning2.jpeg';
+import afternoon from '../assets/wallpapers/afternoon2.jpeg';
+import evening from '../assets/wallpapers/evening2.jpeg';
+import night from '../assets/wallpapers/night.jpeg';
 
 const WallpaperSettings = ({ onWallpaperSelect }) => {
   const [mode, setMode] = useState('default');
@@ -26,31 +30,14 @@ const WallpaperSettings = ({ onWallpaperSelect }) => {
     }
   }, []);
 
-  const getTimeBasedImages = (hour) => {
-    if (hour >= 6 && hour < 12) {
-      return [
-        "https://images.unsplash.com/photo-1470770903676-69b98201ea1c",
-        "https://images.unsplash.com/photo-1524504388940-b1c1722653e1"
-      ];
-    } else if (hour >= 12 && hour < 18) {
-      return [
-        "https://images.unsplash.com/photo-1499955085172-a104c9463ece",
-        "https://images.unsplash.com/photo-1506744038136-46273834b3fb",
-        "https://images.unsplash.com/photo-1586190848861-99aa4a171e90"
-      ];
-    } else if (hour >= 18 && hour < 20) {
-      return [
-        "https://images.unsplash.com/photo-1519681393784-d120267933ba",
-        "https://images.unsplash.com/photo-1470770841072-f978cf4d019e",
-        "https://images.unsplash.com/photo-1507525428034-b723cf961d3e"
-      ];
-    } else {
-      return [
-        "https://images.unsplash.com/photo-1504384308090-c894fdcc538d",
-        "https://images.unsplash.com/photo-1511739001486-6bfe10ce785f"
-      ];
-    }
-  };
+   const defaultWallpapers = [
+  { name: 'Morning', url: morning, id: 'morning' },
+  { name: 'Afternoon', url: afternoon, id: 'afternoon' },
+  { name: 'Evening', url: evening, id: 'evening' },
+  { name: 'Night', url: night, id: 'night' }
+];
+
+
 
   useEffect(() => {
     const fetchWallpapers = async () => {
@@ -65,6 +52,7 @@ const WallpaperSettings = ({ onWallpaperSelect }) => {
         if (docSnap.exists()) {
           const data = docSnap.data();
           setPersonalImages(data.wallpapers || []);
+            const isDefault = defaultWallpapers.some(wp => wp.url === data.selectedWallpaper);
           setSelectedWallpaper(data.selectedWallpaper || null);
 
           if (data.selectedWallpaper) {
@@ -161,9 +149,7 @@ const WallpaperSettings = ({ onWallpaperSelect }) => {
     if (!user) return;
 
     try {
-      const finalUrl = url.includes('cloudinary')
-        ? url + "?auto=format&fit=crop&w=1400&q=80"
-        : url;
+       const finalUrl = url;
 
       const userRef = doc(db, 'users', user.uid);
       await updateDoc(userRef, { selectedWallpaper: finalUrl });
@@ -184,21 +170,26 @@ const WallpaperSettings = ({ onWallpaperSelect }) => {
 
       {mode === 'default' && (
         <div className="default-sections">
-          {Object.entries({
-            morning: getTimeBasedImages(8),
-            afternoon: getTimeBasedImages(14),
-            evening: getTimeBasedImages(18),
-            night: getTimeBasedImages(22)
-          }).map(([time, imgs]) => (
-            <div key={time} className="section">
-              <h4>{time.toUpperCase()}</h4>
-              <div className="img-row">
-                {imgs.map((url, idx) => (
-                  <img key={idx} src={url} onClick={() => handleSelect(url)} />
-                ))}
+          <h4>Select a Default Wallpaper</h4>
+          <div className="img-row">
+            {defaultWallpapers.map((wallpaper) => (
+              <div 
+                key={wallpaper.id}
+                className={`wallpaper-thumb ${wallpaper.url === selectedWallpaper ? 'selected' : ''}`}
+                onClick={() => handleSelect(wallpaper.url)}
+              >
+                <img 
+                  src={wallpaper.url} 
+                  alt={wallpaper.name}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = 'fallback-image-url.jpg';
+                  }}
+                />
+                <span>{wallpaper.name}</span>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 
@@ -211,7 +202,14 @@ const WallpaperSettings = ({ onWallpaperSelect }) => {
           <div className="img-row">
             {personalImages.map((url, idx) => (
               <div className={`img-wrapper ${url === selectedWallpaper ? 'selected' : ''}`} key={idx}>
-                <img src={url} onClick={() => handleSelect(url)} />
+                <img 
+                  src={url} 
+                  onClick={() => handleSelect(url)} 
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = 'fallback-image-url.jpg';
+                  }}
+                />
                 <button className="remove-btn" onClick={() => handleRemove(url)}>🗑️</button>
               </div>
             ))}

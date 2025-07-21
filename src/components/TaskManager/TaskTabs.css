@@ -200,7 +200,7 @@ animation: flowingGradient 8s ease-in-out infinite;
   border-radius: 16px;
   z-index: 100;
   width: 300px;
-  background: rgba(40, 40, 50, 0.85);
+  background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -293,4 +293,6 @@ animation: flowingGradient 8s ease-in-out infinite;
 
 .modalButtons button:hover {
   background: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 12px 32px rgba(2, 2, 2, 0.35);
+
 }

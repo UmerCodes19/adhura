@@ -1,5 +1,11 @@
 import { useEffect, useState, useRef } from 'react';
 import './MoodBackground.css';
+import morning from '../assets/wallpapers/morning2.jpeg';
+import afternoon from '../assets/wallpapers/afternoon2.jpeg';
+import evening from '../assets/wallpapers/evening2.jpeg';
+import night from '../assets/wallpapers/night.jpeg';
+
+
 
 function MoodBackground({ weather, selectedBg, audioElement }) {
   const [currentBg, setCurrentBg] = useState('');
@@ -23,33 +29,21 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
 
   
 
-  const getTimeBasedImages = () => {
-    const hour = new Date().getHours();
-    if (hour >= 6 && hour < 12) {
-      return [
-        "https://images.unsplash.com/photo-1494475673543-6b5a0c045438",
-        "https://images.unsplash.com/photo-1470770903676-69b98201ea1c",
-        "https://images.unsplash.com/photo-1524504388940-b1c1722653e1"
-      ];
-    } else if (hour >= 12 && hour < 18) {
-      return [
-        "https://images.unsplash.com/photo-1499955085172-a104c9463ece",
-        "https://images.unsplash.com/photo-1506744038136-46273834b3fb",
-        "https://images.unsplash.com/photo-1586190848861-99aa4a171e90"
-      ];
-    } else if (hour >= 18 && hour < 20) {
-      return [
-        "https://images.unsplash.com/photo-1519681393784-d120267933ba",
-        "https://images.unsplash.com/photo-1470770841072-f978cf4d019e",
-        "https://images.unsplash.com/photo-1507525428034-b723cf961d3e"
-      ];
-    } else {
-      return [
-        "https://images.unsplash.com/photo-1504384308090-c894fdcc538d",
-        "https://images.unsplash.com/photo-1511739001486-6bfe10ce785f"
-      ];
-    }
-  };
+ // Simplified default wallpapers (4 optimized images)
+  const defaultWallpapers = {
+  morning,
+  afternoon,
+  evening,
+  night
+};
+
+  const getDefaultWallpaper = () => {
+  const hour = new Date().getHours();
+  if (hour >= 6 && hour < 12) return defaultWallpapers.morning;
+  if (hour >= 12 && hour < 18) return defaultWallpapers.afternoon;
+  if (hour >= 18 && hour < 22) return defaultWallpapers.evening;
+  return defaultWallpapers.night;
+};
 
   // Audio analysis setup
    useEffect(() => {
@@ -238,8 +232,8 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
       return () => clearTimeout(timeout);
     } else {
       // Fall back to default if no selectedBg
-      const defaultBg = getTimeBasedImages()[0] + "?auto=format&fit=crop&w=1400&q=80";
-      setCurrentBg(defaultBg);
+            setCurrentBg(getDefaultWallpaper());
+
     }
   }, [selectedBg]);
 
