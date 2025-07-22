@@ -2,7 +2,7 @@
 import TaskItem from './TaskItem';
 import './TaskList.css';
 
-const TaskList = ({ tasks, onTaskSelect, onDelete, onProgressChange }) => {
+const TaskList = ({ tasks, onTaskSelect, onDelete, onProgressChange, onComplete }) => {
   return (
     <div className="task-list-container">
       {tasks.map(task => (
@@ -12,6 +12,7 @@ const TaskList = ({ tasks, onTaskSelect, onDelete, onProgressChange }) => {
           onSelect={() => onTaskSelect(task)}
           onDelete={() => onDelete(task.id)}
           onProgressChange={(progress) => onProgressChange(task.id, progress)}
+          onComplete={onComplete}  // Add this line
         />
       ))}
     </div>

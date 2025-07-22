@@ -1,47 +1,49 @@
 // hooks/useTasks.js
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
+import { collection, doc, getDocs, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
 
-export default function useTasks(user) {
+const useTasks = (user) => {
   const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(true); // 🟡 Add loading flag
 
   useEffect(() => {
-    const loadTasks = async () => {
-      setLoading(true);
+    if (!user) {
+      const localTasks = localStorage.getItem('adhura-tasks-local');
+      if (localTasks) setTasks(JSON.parse(localTasks));
+      return;
+    }
 
-      if (user) {
-        const docRef = doc(db, 'tasks', user.uid);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          setTasks(docSnap.data().items || []);
-        } else {
-          setTasks([]);
-        }
-      } else {
-        const local = localStorage.getItem('tasks');
-        setTasks(local ? JSON.parse(local) : []);
-      }
+    const tasksRef = collection(db, 'users', user.uid, 'tasks');
+    const unsubscribe = onSnapshot(tasksRef, async (snapshot) => {
+      const loadedTasks = await Promise.all(snapshot.docs.map(async (taskDoc) => {
+        // Get submissions for this task
+        const submissionsRef = collection(db, 'users', user.uid, 'tasks', taskDoc.id, 'submissions');
+        const submissionsSnap = await getDocs(submissionsRef);
+        const submissions = submissionsSnap.docs.map(subDoc => ({
+          id: subDoc.id,
+          ...subDoc.data()
+        }));
 
-      setLoading(false); // ✅ Done loading
-    };
+        return {
+          id: taskDoc.id,
+          ...taskDoc.data(),
+          submissions
+        };
+      }));
+      setTasks(loadedTasks);
+    });
 
-    loadTasks();
+    return () => unsubscribe();
   }, [user]);
 
-  const saveTasks = async (newTasks) => {
+  const saveTasks = (newTasks) => {
     setTasks(newTasks);
-
-    if (user) {
-      await setDoc(doc(db, 'tasks', user.uid), {
-        items: newTasks,
-      });
-    } else {
-      localStorage.setItem('tasks', JSON.stringify(newTasks));
+    if (!user) {
+      localStorage.setItem('adhura-tasks-local', JSON.stringify(newTasks));
     }
   };
 
-  // ❗️Only return tasks when ready
-  return [loading ? [] : tasks, saveTasks];
-}
+  return [tasks, saveTasks];
+};
+
+export default useTasks;

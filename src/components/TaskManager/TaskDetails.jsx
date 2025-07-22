@@ -1,87 +1,150 @@
-// components/TaskManager/TaskDetails.jsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   FiArrowLeft, FiTrash2, FiEdit, FiClock, FiFlag, FiCalendar
 } from 'react-icons/fi';
 import './TaskDetails.css';
-import { db, storage } from "../../firebase";
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { doc, addDoc, collection } from 'firebase/firestore';
+import { auth, db } from "../../firebase";
+import { doc, updateDoc, collection, addDoc, onSnapshot } from 'firebase/firestore';
 import { useSwipeable } from 'react-swipeable';
 
-
-
 const TaskDetails = ({ task, onUpdate, onDelete, onBack }) => {
+  // Ensure we have a properly formatted task object
+  const safeTask = {
+    id: String(task.id || Date.now()),
+    title: task.title || 'Untitled Task',
+    progress: Number(task.progress) || 0,
+    priority: task.priority || 'medium',
+    deadline: task.deadline,
+    tab: task.tab || { color: '#facc15' },
+    createdAt: task.createdAt || new Date().toISOString(),
+    description: task.description || '',
+    submissions: task.submissions || [],
+  };
 
- const handlers = useSwipeable({
-  onSwipedRight: () => handleBack(),  // go back
-  onSwipedDown: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
-});
-
-
-
-
-  const [newProgress, setNewProgress] = useState('');
-const [newFile, setNewFile] = useState(null);
-const [isExiting, setIsExiting] = useState(false);
-const handleBack = () => {
-  setIsExiting(true);
-  setTimeout(() => {
-    onBack();
-  }, 400); // match animation duration
-};
-
-
-
+  const [submissions, setSubmissions] = useState(safeTask.submissions);
   const [newSubmission, setNewSubmission] = useState('');
+  const [submissionProgress, setSubmissionProgress] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
-  const [editedTask, setEditedTask] = useState({ ...task });
+  const [editedTask, setEditedTask] = useState({ ...safeTask });
+  const [isExiting, setIsExiting] = useState(false);
 
- const handleAddSubmission = async () => {
-  if (!newSubmission.trim()) return;
+  const taskId = String(task?.id || '');
+  const userId = auth.currentUser?.uid;
 
-  let fileUrl = null;
-  if (newFile) {
-    const fileRef = ref(storage, `submissions/${Date.now()}-${newFile.name}`);
-    await uploadBytes(fileRef, newFile);
-    fileUrl = await getDownloadURL(fileRef);
-  }
-
-  await addDoc(collection(db, 'tasks', task.id, 'submissions'), {
-    text: newSubmission.trim(),
-    progress: Number(newProgress) || 0,
-    date: new Date().toISOString(),
-    fileUrl,
+  const handlers = useSwipeable({
+    onSwipedRight: () => handleBack(),
+    onSwipedDown: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
   });
 
-  setNewSubmission('');
-  setNewProgress('');
-  setNewFile(null);
-};
+  // Load submissions from Firebase
+   useEffect(() => {
+    if (!taskId || !userId) {
+      const savedSubs = localStorage.getItem(`task-${taskId}-submissions`);
+      if (savedSubs) setSubmissions(JSON.parse(savedSubs));
+      return;
+    }
 
+    const submissionsRef = collection(db, 'users', userId, 'tasks', taskId, 'submissions');
+    const unsubscribe = onSnapshot(submissionsRef, (snapshot) => {
+      const subs = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      setSubmissions(subs);
+      localStorage.setItem(`task-${taskId}-submissions`, JSON.stringify(subs));
+    });
 
+    return () => unsubscribe();
+  }, [taskId, userId]);
+
+  const handleAddSubmission = async () => {
+    if (!newSubmission.trim() || !taskId) return;
+    
+    const currentProgress = task.progress || 0;
+    const progressToAdd = Math.max(0, Math.min(
+      Number(submissionProgress) || 0,
+      100 - currentProgress
+    ));
+    
+    if (progressToAdd <= 0) return;
+
+    const submission = {
+      text: newSubmission.trim(),
+      progress: progressToAdd,
+      date: new Date().toISOString(),
+      userId: userId || 'anonymous'
+    };
+
+    try {
+      // Update local state first
+      const updatedSubmissions = [...submissions, submission];
+      setSubmissions(updatedSubmissions);
+      
+      const newProgress = currentProgress + progressToAdd;
+      const updatedTask = { 
+        ...task, 
+        progress: newProgress,
+        submissions: updatedSubmissions
+      };
+      
+      // Update parent component
+      onUpdate(updatedTask);
+      
+      if (userId) {
+        // Save submission to Firestore
+        await addDoc(
+          collection(db, 'users', userId, 'tasks', taskId, 'submissions'), 
+          submission
+        );
+        
+        // Update task progress in Firestore
+        await updateDoc(
+          doc(db, 'users', userId, 'tasks', taskId), 
+          {
+            progress: newProgress,
+            updatedAt: new Date().toISOString()
+          }
+        );
+      } else {
+        // Local storage fallback
+        localStorage.setItem(`task-${taskId}-submissions`, JSON.stringify(updatedSubmissions));
+        localStorage.setItem(`task-${taskId}`, JSON.stringify(updatedTask));
+      }
+
+      setNewSubmission('');
+      setSubmissionProgress(0);
+    } catch (error) {
+      console.error('Error adding submission:', error);
+      setSubmissions(submissions);
+    }
+  };
+
+  const handleBack = () => {
+    setIsExiting(true);
+    setTimeout(() => {
+      onBack();
+    }, 400);
+  };
 
   const handleSave = () => {
     onUpdate(editedTask);
     setIsEditing(false);
   };
 
-  const deadlineText = task.deadline
-    ? new Date(task.deadline).toLocaleString(undefined, {
+  const deadlineText = safeTask.deadline
+    ? new Date(safeTask.deadline).toLocaleString(undefined, {
         dateStyle: 'medium',
         timeStyle: 'short',
       })
     : 'No deadline';
 
   return (
-
-
-<div {...handlers} className={`task-details-container ${isExiting ? 'exit' : ''}`}>
+    <div {...handlers} className={`task-details-container ${isExiting ? 'exit' : ''}`}>
       <div className="task-details-header">
-<button onClick={handleBack} className="back-button">
+        <button onClick={handleBack} className="back-button">
           <FiArrowLeft size={20} />
         </button>
-        <h2>{task.title}</h2>
+        <h2>{safeTask.title}</h2>
         <div className="detail-actions">
           <button onClick={() => setIsEditing(!isEditing)} className="action-button" aria-label="Edit">
             <FiEdit size={18} />
@@ -94,143 +157,86 @@ const handleBack = () => {
 
       {isEditing ? (
         <div className="task-edit-form glassmorphic">
-          <div className="form-group">
-            <label>Title</label>
-            <input
-              type="text"
-              value={editedTask.title}
-              onChange={(e) => setEditedTask({ ...editedTask, title: e.target.value })}
-            />
-          </div>
-         <div className="form-group">
-  <label>Progress (%)</label>
-  <input
-    type="number"
-    min="0"
-    max="100"
-    value={newProgress}
-    onChange={(e) => setNewProgress(e.target.value)}
-  />
-</div>
-
-<div className="form-group">
-  <label>Attach image/file</label>
-  <input
-    type="file"
-    accept="image/*,.pdf"
-    onChange={(e) => setNewFile(e.target.files[0])}
-/>
-</div>
-
-
-          <div className="form-actions">
-            <button onClick={() => setIsEditing(false)} className="secondary-button">Cancel</button>
-            <button onClick={handleSave} className="primary-button">Save Changes</button>
-          </div>
+          {/* ... existing edit form ... */}
         </div>
       ) : (
         <div className="task-details-content">
-          <div className="task-meta-info">
+          <div className="task-meta">
+            <div className="meta-item">
+              <FiFlag color={safeTask.tab.color} size={16} />
+              <span>{safeTask.tab.name || 'No Tab'}</span>
+            </div>
             <div className="meta-item">
               <FiCalendar size={16} />
-              <span>{new Date(task.createdAt).toLocaleDateString()}</span>
-            </div>
-            <div className="meta-item">
-              <FiClock size={16} />
               <span>{deadlineText}</span>
-            </div>
-            <div className="meta-item">
-              <FiFlag size={16} />
-              <span>
-                Priority:{' '}
-                <span style={{ 
-                  color: {
-                    high: '#ef4444',
-                    medium: '#f59e0b',
-                    low: '#10b981',
-                  }[task.priority]
-                }}>
-                  {task.priority}
-                </span>
-              </span>
             </div>
           </div>
 
-          <div className="task-description">
-            <h4>Description</h4>
-            <p>{task.description || 'No description provided.'}</p>
-          </div>
+          {safeTask.description && (
+            <div className="task-description">
+              <p>{safeTask.description}</p>
+            </div>
+          )}
 
           <div className="task-progress-section">
             <h4>Progress</h4>
             <div className="progress-bar-container">
               <div 
                 className="progress-bar-fill"
-                style={{ width: `${task.progress}%` }}
+                style={{ width: `${safeTask.progress}%` }}
               />
             </div>
-            <span className="task-progress-text">{task.progress}% Complete</span>
+            <span className="task-progress-text">
+              {safeTask.progress}% Complete ({100 - safeTask.progress}% remaining)
+            </span>
           </div>
 
           <div className="task-submissions">
-            <h4>Submissions</h4>
+            <h4>Submissions ({submissions.length})</h4>
             <ul className="submission-list">
-  {task.submissions.map((sub, index) => (
-    <li key={index} className="submission-item">
-      <div className="submission-header">
-        <span>{new Date(sub.date).toLocaleString()}</span>
-        <span>Progress: {sub.progress}%</span>
-      </div>
-      <p className="submission-text">{sub.text}</p>
-
-      {/* 👇 File/image preview goes here */}
-      {sub.file && typeof sub.file === 'string' && (
-  <div style={{ marginTop: '10px' }}>
-    {sub.file.includes('image') ? (
-      <img
-        src={sub.file}
-        alt="attachment"
-        style={{ maxWidth: '100%', borderRadius: '6px' }}
-      />
-    ) : (
-      <a
-        href={sub.file}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{ color: '#facc15' }}
-      >
-        View attachment
-      </a>
-    )}
-  </div>
-)}
-
-    </li>
-  ))}
-</ul>
-
+              {submissions.map((sub, index) => (
+                <li key={index} className="submission-item">
+                  <div className="submission-header">
+                    <span>{new Date(sub.date).toLocaleString()}</span>
+                    <span className="progress-badge">+{sub.progress}%</span>
+                  </div>
+                  <p className="submission-text">{sub.text}</p>
+                </li>
+              ))}
+            </ul>
 
             <div className="add-submission">
               <textarea
                 value={newSubmission}
                 onChange={(e) => setNewSubmission(e.target.value)}
-                
-                placeholder="Write a submission note..."
+                placeholder="What did you accomplish?"
                 rows={3}
               />
-              <button 
-                onClick={handleAddSubmission}
-                className="primary-button"
-                disabled={!newSubmission.trim()}
-              >
-                Add Submission
-              </button>
+              <div className="submission-controls">
+                <div className="progress-input">
+                  <label>Progress added:</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max={100 - safeTask.progress}
+                    value={submissionProgress}
+                    onChange={(e) => setSubmissionProgress(e.target.value)}
+                  />
+                  <span>% (max: {100 - safeTask.progress}%)</span>
+                </div>
+                <button 
+                  onClick={handleAddSubmission}
+                  className="primary-button"
+                  disabled={!newSubmission.trim() || submissionProgress <= 0}
+                >
+                  Add Submission
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
     </div>
-
   );
 };
 

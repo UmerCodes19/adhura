@@ -10,6 +10,7 @@ import WeatherEffects from './components/WeatherEffects';
 import Logo from './components/Logo';
 import BottomTray from './components/BottomTray';
 import Test from './components/Test';
+import { Toaster } from 'react-hot-toast';
 
 import { db, auth, provider } from './firebase';
 import {
@@ -189,6 +190,10 @@ function App() {
   deleteTask={deleteTask}
   audioRef={audioRef} // Pass the ref down to BottomTray
 />
+
+    <Toaster position="bottom-left" />
+
+
     </div>
   );
 }
