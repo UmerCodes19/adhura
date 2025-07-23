@@ -418,3 +418,29 @@
     font-size: 0.75rem;
   }
 }
+
+
+/* In TopBar.css */
+.visualizer-settings {
+  padding: 15px;
+}
+
+.setting-toggle {
+  margin: 15px 0;
+  display: flex;
+  align-items: center;
+}
+
+.setting-toggle label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.setting-toggle input {
+  margin-right: 10px;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}

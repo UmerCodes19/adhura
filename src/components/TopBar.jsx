@@ -18,15 +18,16 @@ function TopBar({
   setQuoteMode,
   personalQuotes,
   setPersonalQuotes,
+  visualizerSettings, // 
+  setVisualizerSettings, // A
 }) {
   const [showSettings, setShowSettings] = useState(false);
   const [closing, setClosing] = useState(false);
   const [activeTab, setActiveTab] = useState('Profile');
   const [user, setUser] = useState(null);
 
-  const tabs = ['Profile', 'Wallpaper', 'Quotes', 'Reminders', 'System'];
-
- useEffect(() => {
+  const tabs = ['Profile', 'Wallpaper', 'Quotes', 'Visualizer', 'System']; // Changed 'Reminders' to 'Visualizer'
+useEffect(() => {
   const unsub = auth.onAuthStateChanged(async (user) => {
     setUser(user);
     if (user) {
@@ -47,19 +48,17 @@ function TopBar({
           if (data.quoteMode) {
             setQuoteMode(data.quoteMode);
           }
-          
-          // Remove this line - let QuoteSettings handle it
-          // if (data.selectedQuoteIndex !== undefined) {
-          //   setSelectedQuoteIndex(data.selectedQuoteIndex);
-          // }
         }
       } catch (error) {
         console.error("Error loading initial settings:", error);
       }
+    } else {
+      // Reset to default wallpaper when user logs out
+      onWallpaperSelect(null); // or pass a default wallpaper URL
     }
   });
   return () => unsub();
-}, []);
+}, [onWallpaperSelect, setPersonalQuotes, setQuoteMode]);
 
  
 
@@ -190,7 +189,53 @@ useEffect(() => {
   personalQuotes={personalQuotes}
   setPersonalQuotes={setPersonalQuotes}
 />
-              ) : (
+              ) :activeTab === 'Visualizer' ? (
+    <div className="visualizer-settings">
+      <h3>Audio Visualizer</h3>
+      <div className="setting-toggle">
+        <label>
+          <input 
+            type="checkbox" 
+            checked={visualizerSettings.flashEnabled}
+            onChange={(e) => setVisualizerSettings({
+              ...visualizerSettings,
+              flashEnabled: e.target.checked
+            })}
+          />
+          Flash Effects
+        </label>
+      </div>
+      <div className="setting-toggle">
+        <label>
+          <input 
+            type="checkbox" 
+            checked={visualizerSettings.zoomEnabled}
+            onChange={(e) => setVisualizerSettings({
+              ...visualizerSettings,
+              zoomEnabled: e.target.checked
+            })}
+          />
+          Zoom Effects
+        </label>
+      </div>
+      <div className="setting-toggle">
+        <label>
+          <input 
+            type="checkbox" 
+            checked={visualizerSettings.hueEnabled}
+            onChange={(e) => setVisualizerSettings({
+              ...visualizerSettings,
+              hueEnabled: e.target.checked
+            })}
+          />
+          Color Effects
+        </label>
+      </div>
+    </div>
+  ) :
+              
+              
+              (
                 <>
                   <h3>{activeTab}</h3>
                   <p>This is your <strong>{activeTab}</strong> settings content.</p>

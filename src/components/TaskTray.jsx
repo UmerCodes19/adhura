@@ -4,36 +4,106 @@ import MusicPlayer from './MusicPlayer';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import WeeklySummary from './TaskManager/WeeklySummary';
+import { auth, db } from '../firebase';  // Make sure db is imported
+import { onAuthStateChanged } from 'firebase/auth';
+import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';  // Add these imports
 
 function TaskTray({ tasks = [], addTask, updateTask, deleteTask, setTasks, user }) {
   const [viewMode, setViewMode] = useState("tasks");
   const [isMinimized, setIsMinimized] = useState(true);
   const [tabs, setTabs] = useState([{ id: 'default', name: 'All Tasks', color: '#f1d763ff', icon: '📝' }]);
+  const [showSummary, setShowSummary] = useState(false);
+  const [completedTasks, setCompletedTasks] = useState([]);
   const [weeklyCompleted, setWeeklyCompleted] = useState(0);
-const [showSummary, setShowSummary] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
 
-  // Load tabs from localStorage or Firestore
+  
   useEffect(() => {
-    if (user) {
-      // Load from Firestore
-      const userDoc = doc(db, 'users', user.uid, 'data', 'tabs');
-      const unsubscribe = onSnapshot(userDoc, (docSnap) => {
-        if (docSnap.exists()) {
-          const firestoreTabs = docSnap.data()?.tabs || [];
-          setTabs([{ id: 'default', name: 'All Tasks', color: '#f1d763ff', icon: '📝' }, ...firestoreTabs]);
-        }
-      });
-      return () => unsubscribe();
-    } else {
-      // Load from localStorage
-      const savedTabs = localStorage.getItem('adhura-tabs');
-      if (savedTabs) {
-        setTabs(JSON.parse(savedTabs));
-      }
-    }
-  }, [user]);
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      console.log('Auth state changed:', user);  // Debug log
+      setCurrentUser(user);
+    });
+    return unsubscribe;
+  }, []);
 
-  // Calculate weekly completed tasks
+  useEffect(() => {
+    let unsubscribe;
+
+    const loadCompletedTasks = async () => {
+      if (currentUser) {
+        console.log('User is logged in, UID:', currentUser.uid);  // Debug log
+        
+        try {
+          
+          const q = query(
+            collection(db, 'users', currentUser.uid, 'completedTasks'),  // Fixed: using currentUser.uid
+            orderBy('completedAt', 'desc')
+          );
+          
+          unsubscribe = onSnapshot(q, 
+            (querySnapshot) => {
+              console.log('Firestore snapshot received with', querySnapshot.docs.length, 'docs');
+              const tasks = querySnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+              }));
+              console.log('Parsed tasks:', tasks);
+              setCompletedTasks(tasks);
+            },
+            (error) => {
+              console.error('Firestore listener error:', error);
+            }
+          );
+        } catch (error) {
+          console.error('Error setting up Firestore listener:', error);
+        }
+      } else {
+  console.log('No user, loading from localStorage');
+  try {
+    const saved = JSON.parse(localStorage.getItem('adhura-completed-local') || '[]');
+    console.log('Loaded from localStorage:', saved);
+    
+    // Ensure localStorage tasks have the required fields
+    const formattedTasks = saved.map(task => ({
+      id: task.id || Date.now().toString(),
+      title: task.title || 'Untitled Task',
+      completedAt: task.completedAt || new Date().toISOString(), // Add default date if missing
+      timeTaken: task.timeTaken || 0,
+      ...task // Spread any other existing properties
+    }));
+    
+    setCompletedTasks(formattedTasks);
+  } catch (error) {
+    console.error("Error loading local completed tasks:", error);
+    setCompletedTasks([]);
+  }
+}
+    };
+
+    loadCompletedTasks();
+
+    return () => {
+      if (unsubscribe) {
+        console.log('Cleaning up Firestore listener');
+        unsubscribe();
+      }
+    };
+  }, [currentUser]);
+
+  // Calculate weekly completed tasks count
+  useEffect(() => {
+    const oneWeekAgo = new Date();
+    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+
+    const weeklyTasks = completedTasks.filter(task => {
+      if (!task.completedAt) return false;
+      const completedDate = new Date(task.completedAt);
+      return completedDate > oneWeekAgo;
+    });
+
+    setWeeklyCompleted(weeklyTasks.length);
+  }, [completedTasks]);
+
  
 
   const pendingTasks = tasks?.filter(t => t.progress < 100);
@@ -158,7 +228,7 @@ const [showSummary, setShowSummary] = useState(false);
                     updateTask={updateTask}
                     deleteTask={deleteTask}
                     setTasks={setTasks}
-                    user={user}
+                    user={currentUser}
                   />
                 </div>
               ) : (
@@ -171,45 +241,46 @@ const [showSummary, setShowSummary] = useState(false);
 
         
       </motion.div>
-      {isMinimized && viewMode === "tasks" && total > 0 && (
-  <div style={{ 
-    position: "absolute", 
-    right: 16, 
-    bottom: "calc(100% )",
-    zIndex: 201 // Make sure it's above the tray
-  }}>
-    <div
-      className="summary-circle"
-      onClick={(e) => {
-        e.stopPropagation();
-        setShowSummary(prev => !prev);
-      }}
-      style={{
-        marginLeft: 'auto' // Push to the right
-      }}
-    >
-      <span className="checkmark">✓</span>
-    </div>
-    {showSummary && (
-      <div 
-        className="weekly-summary-container task-manager-fade-in"
+       {isMinimized && viewMode === "tasks" && weeklyCompleted > 0 && (
+    <div style={{ 
+      position: "absolute", 
+      right: 16, 
+      bottom: "calc(100%)",
+      zIndex: 201
+    }}>
+      <div
+        className="summary-circle"
+        onClick={(e) => {
+          e.stopPropagation();
+          setShowSummary(prev => !prev);
+        }}
         style={{
-          right: -10, // Adjust this to fine-tune horizontal position
-          bottom: "calc(100% + 16px)",
-          transformOrigin: 'bottom right'
+          marginLeft: 'auto'
         }}
       >
-        <button className="close-btn" onClick={(e) => {
-          e.stopPropagation();
-          setShowSummary(false);
-        }}>
-          ✕
-        </button>
-        <WeeklySummary user={user} />
+        <span className="checkmark">✓</span>
+        <span className="completed-count">{weeklyCompleted}</span>
       </div>
-    )}
-  </div>
-)}
+      {showSummary && (
+        <div 
+          className="weekly-summary-container task-manager-fade-in"
+          style={{
+            right: -10,
+            bottom: "calc(100% + 16px)",
+            transformOrigin: 'bottom right'
+          }}
+        >
+          <button className="close-btn" onClick={(e) => {
+            e.stopPropagation();
+            setShowSummary(false);
+          }}>
+            ✕
+          </button>
+<WeeklySummary user={currentUser} completedTasks={completedTasks} />
+        </div>
+      )}
+    </div>
+  )}
 
     </motion.div>
 

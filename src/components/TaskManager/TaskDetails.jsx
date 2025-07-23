@@ -57,67 +57,62 @@ const TaskDetails = ({ task, onUpdate, onDelete, onBack }) => {
     return () => unsubscribe();
   }, [taskId, userId]);
 
-  const handleAddSubmission = async () => {
-    if (!newSubmission.trim() || !taskId) return;
-    
-    const currentProgress = task.progress || 0;
-    const progressToAdd = Math.max(0, Math.min(
-      Number(submissionProgress) || 0,
-      100 - currentProgress
-    ));
-    
-    if (progressToAdd <= 0) return;
+  // Inside TaskDetails.js
+const handleAddSubmission = async () => {
+  if (!newSubmission.trim() || !taskId) return;
+  
+  const currentProgress = task.progress || 0;
+  const progressToAdd = Math.max(0, Math.min(
+    Number(submissionProgress) || 0,
+    100 - currentProgress
+  ));
+  
+  if (progressToAdd <= 0) return;
 
-    const submission = {
-      text: newSubmission.trim(),
-      progress: progressToAdd,
-      date: new Date().toISOString(),
-      userId: userId || 'anonymous'
-    };
-
-    try {
-      // Update local state first
-      const updatedSubmissions = [...submissions, submission];
-      setSubmissions(updatedSubmissions);
-      
-      const newProgress = currentProgress + progressToAdd;
-      const updatedTask = { 
-        ...task, 
-        progress: newProgress,
-        submissions: updatedSubmissions
-      };
-      
-      // Update parent component
-      onUpdate(updatedTask);
-      
-      if (userId) {
-        // Save submission to Firestore
-        await addDoc(
-          collection(db, 'users', userId, 'tasks', taskId, 'submissions'), 
-          submission
-        );
-        
-        // Update task progress in Firestore
-        await updateDoc(
-          doc(db, 'users', userId, 'tasks', taskId), 
-          {
-            progress: newProgress,
-            updatedAt: new Date().toISOString()
-          }
-        );
-      } else {
-        // Local storage fallback
-        localStorage.setItem(`task-${taskId}-submissions`, JSON.stringify(updatedSubmissions));
-        localStorage.setItem(`task-${taskId}`, JSON.stringify(updatedTask));
-      }
-
-      setNewSubmission('');
-      setSubmissionProgress(0);
-    } catch (error) {
-      console.error('Error adding submission:', error);
-      setSubmissions(submissions);
-    }
+  const submission = {
+    text: newSubmission.trim(),
+    progress: progressToAdd,
+    date: new Date().toISOString(),
+    userId: userId || 'anonymous'
   };
+
+  // Update local state first
+  const updatedSubmissions = [...submissions, submission];
+  setSubmissions(updatedSubmissions);
+  
+  const newProgress = currentProgress + progressToAdd;
+  const updatedTask = { 
+    ...task, 
+    progress: newProgress,
+    submissions: updatedSubmissions
+  };
+  
+  // Update parent component
+  onUpdate(updatedTask);
+  
+  if (userId) {
+    // Firestore update
+    await addDoc(
+      collection(db, 'users', userId, 'tasks', taskId, 'submissions'), 
+      submission
+    );
+    await updateDoc(
+      doc(db, 'users', userId, 'tasks', taskId), 
+      { progress: newProgress }
+    );
+  } else {
+    // Local storage update
+    localStorage.setItem(`task-${taskId}-submissions`, JSON.stringify(updatedSubmissions));
+    const allTasks = JSON.parse(localStorage.getItem('adhura-tasks-local') || '[]');
+    const updatedTasks = allTasks.map(t => 
+      t.id === taskId ? updatedTask : t
+    );
+    localStorage.setItem('adhura-tasks-local', JSON.stringify(updatedTasks));
+  }
+
+  setNewSubmission('');
+  setSubmissionProgress(0);
+};
 
   const handleBack = () => {
     setIsExiting(true);

@@ -43,6 +43,12 @@ function App() {
   const [tasks, setTasks] = useState([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
     const audioRef = useRef(null);
+      const [visualizerSettings, setVisualizerSettings] = useState({
+    flashEnabled: true,
+    zoomEnabled: true,
+    hueEnabled: true
+  });
+
 
 
      useEffect(() => {
@@ -155,7 +161,7 @@ function App() {
       <MoodBackground
   weather={weather}
   selectedBg={selectedBg}
- 
+ visualizerSettings={visualizerSettings}
   audioElement={audioRef.current} // Pass the audio element reference
 />
 
@@ -172,6 +178,8 @@ function App() {
         handleLogin={handleLogin}
         handleLogout={handleLogout}
         user={user}
+        visualizerSettings={visualizerSettings}
+    setVisualizerSettings={setVisualizerSettings}
       />
 
       <TimeCards />

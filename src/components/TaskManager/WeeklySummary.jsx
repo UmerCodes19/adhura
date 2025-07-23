@@ -1,26 +1,10 @@
 import { useEffect, useState } from 'react';
 import { db } from '../../firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { onSnapshot, collection, getDocs, query, orderBy } from 'firebase/firestore';
 
-const WeeklySummary = ({ user }) => {
-  const [completedTasks, setCompletedTasks] = useState([]);
-
-  // Load completed tasks from Firestore or localStorage
-  useEffect(() => {
-    const loadCompletedTasks = async () => {
-      if (user) {
-        const querySnapshot = await getDocs(
-          collection(db, 'users', user.uid, 'completedTasks')
-        );
-        setCompletedTasks(querySnapshot.docs.map(doc => doc.data()));
-      } else {
-        const saved = JSON.parse(localStorage.getItem('completedTasks') || '[]');
-        setCompletedTasks(saved);
-      }
-    };
-
-    loadCompletedTasks();
-  }, [user]);
+const WeeklySummary = ({ user, completedTasks }) => {
+  // Remove local state management since we'll receive completedTasks as prop
+  const [isLoading, setIsLoading] = useState(false);
 
   // Filter tasks completed within the last 7 days
   const getWeeklyTasks = () => {
@@ -28,11 +12,19 @@ const WeeklySummary = ({ user }) => {
     oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
 
     return completedTasks.filter(task => {
-      const completedDate = new Date(task.completedAt);
-      return completedDate > oneWeekAgo;
+      try {
+        // Handle both Firestore timestamps and localStorage ISO strings
+        const completedDate = task.completedAt?.toDate 
+          ? task.completedAt.toDate() // Firestore timestamp
+          : new Date(task.completedAt); // localStorage ISO string
+        
+        return completedDate > oneWeekAgo;
+      } catch (e) {
+        console.warn('Invalid date for task:', task);
+        return false;
+      }
     });
   };
-
   const weeklyTasks = getWeeklyTasks();
 
   return (
@@ -58,9 +50,7 @@ const WeeklySummary = ({ user }) => {
       </div>
 
       <style jsx>{`
-        
-        
-        .summary-title {
+         .summary-title {
           margin: 0 0 12px 0;
           font-size: 18px;
           color: #fff;

@@ -6,17 +6,21 @@ import { db } from '../firebase';
 const useTasks = (user) => {
   const [tasks, setTasks] = useState([]);
 
+  // Load tasks based on auth state
   useEffect(() => {
     if (!user) {
+      // Load from local storage when not logged in
       const localTasks = localStorage.getItem('adhura-tasks-local');
-      if (localTasks) setTasks(JSON.parse(localTasks));
+      if (localTasks) {
+        setTasks(JSON.parse(localTasks));
+      }
       return;
     }
 
+    // Load from Firestore when logged in
     const tasksRef = collection(db, 'users', user.uid, 'tasks');
     const unsubscribe = onSnapshot(tasksRef, async (snapshot) => {
       const loadedTasks = await Promise.all(snapshot.docs.map(async (taskDoc) => {
-        // Get submissions for this task
         const submissionsRef = collection(db, 'users', user.uid, 'tasks', taskDoc.id, 'submissions');
         const submissionsSnap = await getDocs(submissionsRef);
         const submissions = submissionsSnap.docs.map(subDoc => ({
@@ -40,6 +44,9 @@ const useTasks = (user) => {
     setTasks(newTasks);
     if (!user) {
       localStorage.setItem('adhura-tasks-local', JSON.stringify(newTasks));
+    } else {
+      // When logged in, also keep a local backup
+      localStorage.setItem(`adhura-tasks-${user.uid}`, JSON.stringify(newTasks));
     }
   };
 

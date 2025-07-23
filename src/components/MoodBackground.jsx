@@ -7,7 +7,7 @@ import night from '../assets/wallpapers/night.jpeg';
 
 
 
-function MoodBackground({ weather, selectedBg, audioElement }) {
+function MoodBackground({ weather, selectedBg, audioElement,visualizerSettings }) {
   const [currentBg, setCurrentBg] = useState('');
   const [nextBg, setNextBg] = useState('');
   const [fade, setFade] = useState(false);
@@ -25,6 +25,7 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
   const MAX_PEAK_HISTORY = 25;
   const currentPeakRef = useRef(0);
   const dynamicRangeRef = useRef(50); // Initial dynamic range
+  const [hueShift, setHueShift] = useState(0);
 
 
   
@@ -94,6 +95,14 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
           const bassEnergy = bassBins.reduce((a, b) => a + b, 0) / bassBins.length;
           const lowMidEnergy = lowMidBins.reduce((a, b) => a + b, 0) / lowMidBins.length;
           const midEnergy = midBins.reduce((a, b) => a + b, 0) / midBins.length;
+
+          const trebleBins = dataArray.slice(60); // Treble range: 1032Hz+
+const trebleEnergy = trebleBins.reduce((a, b) => a + b, 0) / trebleBins.length;
+// Normalize treble energy (0 to 100 range roughly)
+const trebleNormalized = Math.min(trebleEnergy / 100, 1);
+const targetHue = trebleNormalized * 90; // Max hue shift = 90 degrees
+setHueShift(prev => prev * 0.85 + targetHue * 0.15); // Smooth transition
+
 
           // 2. Time-domain analysis with debounce
           const timeData = new Uint8Array(analyser.fftSize);
@@ -237,28 +246,36 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
     }
   }, [selectedBg]);
 
- return (
-    <>
+ // In MoodBackground.js - Update the return statement
+return (
+  <>
+    <div
+      className="mood-bg bg-current"
+      style={{ 
+        backgroundImage: `url(${currentBg})`,
+        opacity: visualizerSettings.flashEnabled ? 1 - (flashIntensity * 0.3) : 1,
+        transform: visualizerSettings.zoomEnabled ? `scale(${zoomScale})` : 'scale(1)',
+        filter: `
+          brightness(${visualizerSettings.flashEnabled ? 1 - (flashIntensity * 0.2) : 1})
+          ${visualizerSettings.hueEnabled ? `hue-rotate(${hueShift}deg)` : ''}
+        `
+      }}
+    />
+    {fade && (
       <div
-        className="mood-bg bg-current"
+        className="mood-bg bg-fade"
         style={{ 
-          backgroundImage: `url(${currentBg})`,
-          opacity: 1 - (flashIntensity * 0.3),
-          transform: `scale(${zoomScale})`,
-          filter: `brightness(${1 - (flashIntensity * 0.2)})`
+          backgroundImage: `url(${nextBg})`,
+          opacity: visualizerSettings.flashEnabled ? 1 - (flashIntensity * 0.3) : 1,
+          transform: visualizerSettings.zoomEnabled ? `scale(${zoomScale})` : 'scale(1)',
+          filter: `
+            brightness(${visualizerSettings.flashEnabled ? 1 - (flashIntensity * 0.2) : 1})
+            ${visualizerSettings.hueEnabled ? `hue-rotate(${hueShift}deg)` : ''}
+          `
         }}
       />
-      {fade && (
-        <div
-          className="mood-bg bg-fade"
-          style={{ 
-            backgroundImage: `url(${nextBg})`,
-            opacity: 1 - (flashIntensity * 0.3),
-            transform: `scale(${zoomScale})`,
-            filter: `brightness(${1 - (flashIntensity * 0.2)})`
-          }}
-        />
-      )}
+    )}
+    {visualizerSettings.flashEnabled && (
       <div
         className="audio-flash-overlay"
         style={{
@@ -269,8 +286,9 @@ function MoodBackground({ weather, selectedBg, audioElement }) {
           transition: `opacity ${50 + (flashIntensity * 30)}ms ease-out`
         }}
       />
-    </>
-  );
+    )}
+  </>
+);
 }
 
 export default MoodBackground;

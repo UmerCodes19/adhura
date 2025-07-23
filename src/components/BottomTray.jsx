@@ -12,6 +12,8 @@ function BottomTray({ audioRef, ...props }) {
   const touchEndX = useRef(null);
   const idleTimer = useRef(null);
   const hintInterval = useRef(null);
+  const [completedTasks, setCompletedTasks] = useState([]);
+
 
   // Hint messages for each view
   const taskHints = [
