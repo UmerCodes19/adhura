@@ -11,6 +11,8 @@ import Logo from './components/Logo';
 import BottomTray from './components/BottomTray';
 import Test from './components/Test';
 import { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
+
 
 import { db, auth, provider } from './firebase';
 import {
@@ -28,7 +30,6 @@ import {
   signInWithPopup,
   signInWithRedirect,
   signOut,
-  
 } from 'firebase/auth';
 
 function App() {
@@ -57,44 +58,27 @@ function App() {
     audioRef.current = new Audio();
   }, []);
 
-  // 🔐 Handle Firebase Auth
-  useEffect(() => {
-  const checkAuth = async () => {
-    try {
-      // First check for redirect result
-      const result = await getRedirectResult(auth);
-      if (result?.user) {
-        console.log('Redirect result user:', result.user);
-        setUser(result.user);
-        setUserId(result.user.uid);
-        setAuthChecked(true);
-        return;
-      }
+useEffect(() => {
+  const unsubscribe = onAuthStateChanged(auth, (u) => {
+    console.log("Auth state changed:", u);
 
-      // If no redirect result, check current auth state
-      const unsubscribe = onAuthStateChanged(auth, (u) => {
-        console.log('Auth state changed:', u);
-        if (u) {
-          setUser(u);
-          setUserId(u.uid);
-        } else {
-          setUser(null);
-          setUserId('demo-user');
-        }
-        setAuthChecked(true);
-      });
-
-      return () => unsubscribe();
-    } catch (err) {
-      console.error('Auth error:', err);
+    if (u) {
+      setUser(u);
+      setUserId(u.uid);
+    } else {
       setUser(null);
-      setUserId('demo-user');
-      setAuthChecked(true);
+      setUserId("demo-user");
     }
-  };
 
-  checkAuth();
+    setAuthChecked(true);
+  });
+
+  return () => unsubscribe();
 }, []);
+
+
+
+
 
   // 📥 Load tasks from Firestore
   useEffect(() => {
@@ -136,29 +120,18 @@ function App() {
 
   // 🔐 Auth actions
   const handleLogin = async () => {
-  const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
-  console.log('Attempting login, isMobile:', isMobile);
-  
   try {
-    if (isMobile) {
-      console.log('Using redirect flow');
-      // Clear any existing redirect state
-      await getRedirectResult(auth);
+    await signInWithPopup(auth, provider);
+  } catch (popupError) {
+    console.warn("Popup login failed, trying redirect:", popupError);
+    try {
       await signInWithRedirect(auth, provider);
-    } else {
-      console.log('Using popup flow');
-      const result = await signInWithPopup(auth, provider);
-      console.log('Popup success:', result.user);
-    }
-  } catch (err) {
-    console.error('Login error:', err);
-    // Fallback to redirect if popup fails (even on desktop)
-    if (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user') {
-      console.log('Falling back to redirect');
-      await signInWithRedirect(auth, provider);
+    } catch (redirectError) {
+      toast.error("Login failed: " + redirectError.message);
     }
   }
 };
+
 
   const handleLogout = () => {
     signOut(auth);
