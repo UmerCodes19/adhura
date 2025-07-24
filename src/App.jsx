@@ -59,23 +59,41 @@ function App() {
   }, []);
 
 useEffect(() => {
-  const unsubscribe = onAuthStateChanged(auth, (u) => {
-    console.log("Auth state changed:", u);
+  let unsubscribe;
 
-    if (u) {
-      setUser(u);
-      setUserId(u.uid);
-    } else {
-      setUser(null);
-      setUserId("demo-user");
+  const checkAuth = async () => {
+    try {
+      // Check redirect result *first*
+      const result = await getRedirectResult(auth);
+      if (result?.user) {
+        setUser(result.user);
+        setUserId(result.user.uid);
+        setAuthChecked(true);
+        return; // Skip onAuthStateChanged — we're already good
+      }
+    } catch (error) {
+      console.error("❌ Redirect result error:", error);
     }
 
-    setAuthChecked(true);
-  });
+    // Now listen to regular auth state changes
+    unsubscribe = onAuthStateChanged(auth, (u) => {
+      if (u) {
+        setUser(u);
+        setUserId(u.uid);
+      } else {
+        setUser(null);
+        setUserId("demo-user");
+      }
+      setAuthChecked(true);
+    });
+  };
 
-  return () => unsubscribe();
+  checkAuth();
+
+  return () => {
+    if (unsubscribe) unsubscribe();
+  };
 }, []);
-
 
 
 
@@ -119,18 +137,24 @@ useEffect(() => {
   };
 
   // 🔐 Auth actions
-  const handleLogin = async () => {
+ const handleLogin = async () => {
+
+
   try {
-    await signInWithPopup(auth, provider);
+
+    await signInWithPopup(auth, provider); // Try popup
   } catch (popupError) {
-    console.warn("Popup login failed, trying redirect:", popupError);
+    console.warn("Popup blocked, trying redirect:", popupError);
     try {
-      await signInWithRedirect(auth, provider);
+      await signInWithRedirect(auth, provider); // Fallback
     } catch (redirectError) {
       toast.error("Login failed: " + redirectError.message);
+      
     }
+
   }
 };
+
 
 
   const handleLogout = () => {

@@ -20,6 +20,7 @@ function TopBar({
   setPersonalQuotes,
   visualizerSettings, // 
   setVisualizerSettings, // A
+  handleLogin
 }) {
   const [showSettings, setShowSettings] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -67,15 +68,7 @@ const handleWallpaperSelect = useCallback((url) => {
   }, [onWallpaperSelect]);
 
 
- const handleLogin = () => {
-  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-  if (isMobile) {
-    signInWithRedirect(auth, provider); // ✅ Works on mobile
-  } else {
-    signInWithPopup(auth, provider);
-  }
-};
 
 
 useEffect(() => {
