@@ -48,7 +48,8 @@ function App() {
       const [visualizerSettings, setVisualizerSettings] = useState({
     flashEnabled: true,
     zoomEnabled: true,
-    hueEnabled: true
+    hueEnabled: true,
+    
   });
 
 

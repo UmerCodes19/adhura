@@ -101,6 +101,16 @@ function MusicPlayer({ audioRef }) {
   const currentSong = playlist[currentIndex];
   if (!audio || !currentSong) return;
 
+  
+    console.log('Resetting visualizer for new song'); // Debug log
+  // 👇 Reset visualizer state when switching song
+if (window.visualizerRefs) {
+  window.visualizerRefs.peakHistoryRef.current = [];
+  window.visualizerRefs.currentPeakRef.current = 0;
+  window.visualizerRefs.dynamicRangeRef.current = 50;
+}
+
+
   // Clean up previous blob URL
   if (prevSongUrlRef.current) {
     URL.revokeObjectURL(prevSongUrlRef.current);

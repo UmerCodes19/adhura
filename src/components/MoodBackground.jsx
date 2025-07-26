@@ -26,6 +26,13 @@ function MoodBackground({ weather, selectedBg, audioElement,visualizerSettings }
   const currentPeakRef = useRef(0);
   const dynamicRangeRef = useRef(50); // Initial dynamic range
   const [hueShift, setHueShift] = useState(0);
+  // Expose refs globally so MusicPlayer can reset them
+window.visualizerRefs = {
+  peakHistoryRef,
+  currentPeakRef,
+  dynamicRangeRef
+};
+
 
 
   
@@ -64,7 +71,7 @@ function MoodBackground({ weather, selectedBg, audioElement,visualizerSettings }
 
         if (!analyserRef.current) {
           analyserRef.current = audioContextRef.current.createAnalyser();
-          analyserRef.current.fftSize = 256; // Increased for better frequency resolution
+          analyserRef.current.fftSize = 1024; // Increased for better frequency resolution
           analyserRef.current.smoothingTimeConstant = 0.5;
         }
 
@@ -115,7 +122,7 @@ setHueShift(prev => prev * 0.85 + targetHue * 0.15); // Smooth transition
           const rms = Math.sqrt(sum / timeData.length) * 60;
 
           // 3. Weighted energy combination favoring bass but requiring mids
-          const combinedEnergy = (bassEnergy * 0.6) + (lowMidEnergy * 0.3) + (midEnergy * 0.1) + (rms * 0.2);
+const combinedEnergy = (bassEnergy * 0.7) + (lowMidEnergy * 0.2) + (midEnergy * 0.05) + (rms * 0.1);
 
           // 4. Improved dynamic range tracking with longer history
           peakHistoryRef.current.push(combinedEnergy);
@@ -155,27 +162,40 @@ setHueShift(prev => prev * 0.85 + targetHue * 0.15); // Smooth transition
           }
 
           // 8. Visual effects with damping
-          if (isVolumeSufficient) {
-            if (isStrongBeat) {
-              setFlashIntensity(intensity * 0.7);
-              setZoomScale(1 + (intensity * 0.15)); // Reduced zoom effect
-              currentPeakRef.current = intensity;
-            } else if (isBeat) {
-              setFlashIntensity(intensity * 0.4);
-              setZoomScale(1 + (intensity * 0.08));
-              currentPeakRef.current = intensity * 0.7;
-            } else {
-              // Gentle decay when no beat
-              currentPeakRef.current *= 0.85;
-              setFlashIntensity(currentPeakRef.current * 0.2);
-              setZoomScale(1 + (currentPeakRef.current * 0.03));
-            }
-          } else {
-            // Reset effects when volume is too low
-            currentPeakRef.current = 0;
-            setFlashIntensity(0);
-            setZoomScale(1);
-          }
+          // Require a clear *spike* in bass energy
+const bassAvg = (bassEnergy + lowMidEnergy) / 2;
+const isBassBeat = bassEnergy > (bassAvg + 10); // ⬅️ 10–15 is good start
+
+// Add this helper function at the top of the file (outside any function)
+const lerp = (start, end, amt) => start + (end - start) * amt;
+
+
+let targetFlash = 0;
+let targetZoom = 1;
+
+if (isVolumeSufficient && isBassBeat) {
+  if (isStrongBeat) {
+    targetFlash = intensity * 0.7;
+    targetZoom = 1 + (intensity * 0.15);
+    currentPeakRef.current = intensity;
+  } else if (isBeat) {
+    targetFlash = intensity * 0.4;
+    targetZoom = 1 + (intensity * 0.08);
+    currentPeakRef.current = intensity * 0.7;
+  } else {
+    currentPeakRef.current *= 0.85;
+    targetFlash = currentPeakRef.current * 0.2;
+    targetZoom = 1 + (currentPeakRef.current * 0.03);
+  }
+} else {
+  currentPeakRef.current *= 0.9;
+  targetFlash = currentPeakRef.current * 0.2;
+  targetZoom = 1 + (currentPeakRef.current * 0.02);
+}
+
+// ⬇️ Apply smooth transitions (instead of jumping)
+setFlashIntensity(prev => lerp(prev, targetFlash, 0.1));
+setZoomScale(prev => lerp(prev, targetZoom, 0.08));
 
           // Loop again
           animationIdRef.current = requestAnimationFrame(analyzeAudio);
