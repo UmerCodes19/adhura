@@ -3,6 +3,7 @@ import AddTaskModal from './AddTaskModal';
 import TaskTabs from './TaskTabs';
 import TaskList from './TaskList';
 import TaskDetails from './TaskDetails';
+import Loader from '../Loader';
 import { FiPlus } from 'react-icons/fi';
 import { auth, provider } from '../../firebase';
 import { signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
@@ -27,9 +28,18 @@ const TaskManager = () => {
   const [showModal, setShowModal] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
   const [viewMode, setViewMode] = useState('list');
-  const [tasks, saveTasks] = useTasks(user);
+const [tasks, saveTasks, tasksLoading] = useTasks(user);
   const [completedTasks, setCompletedTasks] = useState([]);
-  
+  const [loadingTasks, setLoadingTasks] = useState(true);
+const [loadingTabs, setLoadingTabs] = useState(true);
+
+useEffect(() => {
+  const timer = setTimeout(() => {
+    setLoadingTasks(false);
+  }, 500); // Always show loader for 1 second
+
+  return () => clearTimeout(timer);
+}, []);
 
   // Initialize tabs state
   const [tabs, setTabs] = useState(() => {
@@ -68,7 +78,9 @@ const TaskManager = () => {
 
   // Load Firestore tabs when user logs in
    useEffect(() => {
-    if (!user) return;
+    if (!user) {
+    return;
+  }
 
     const userDoc = doc(db, 'users', user.uid, 'data', 'tabs');
     const unsubscribe = onSnapshot(userDoc, (docSnap) => {
@@ -87,6 +99,9 @@ const TaskManager = () => {
 
     return () => unsubscribe();
   }, [user]);
+
+
+
 
   // Save tabs to appropriate storage
 useEffect(() => {
@@ -299,6 +314,7 @@ const deleteTask = async (id) => {
 
   return (
     <div className="task-manager glass-focus">
+    
       <div className="task-header-fixed">
         <TaskTabs
           tabs={tabs}
@@ -310,7 +326,11 @@ const deleteTask = async (id) => {
       </div>
 
       <div className="task-scroll">
-        {filteredTasks.length === 0 ? (
+         {loadingTasks ? (
+        <div className="loading-container">
+          <Loader />
+        </div>
+      ) : filteredTasks.length === 0 ? (
           <div className="no-tasks">
             <p>No tasks yet. Add one to get started!</p>
             <button className="add-task-btn" onClick={() => setShowModal(true)}>
