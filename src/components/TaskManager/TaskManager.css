@@ -97,3 +97,16 @@
   }
 }
 
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 350px;
+  gap: 20px;
+}
+
+.loading-container p {
+  color: #FFBB00;
+  font-size: 1.1rem;
+}
