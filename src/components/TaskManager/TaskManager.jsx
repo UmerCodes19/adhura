@@ -347,6 +347,14 @@ const deleteTask = async (id) => {
               setSelectedTask(task);
               setViewMode('details');
             }}
+            onTaskSelectChat={(task) => {
+              setSelectedTask(task);
+              
+            }}
+            onChatClose={(task) => {
+              setSelectedTask(null);
+              
+            }}
             onDelete={deleteTask}
             onProgressChange={(id, progress) => {
               const updated = tasks.map((t) =>
@@ -355,6 +363,8 @@ const deleteTask = async (id) => {
               saveTasks(updated);
             }}
             onComplete={handleTaskComplete}
+              selectedTask={selectedTask} // ✅ pass this
+
           />
         )}
 
