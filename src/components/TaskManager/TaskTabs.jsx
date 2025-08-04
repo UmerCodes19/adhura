@@ -63,6 +63,8 @@ const TaskTabs = ({ tabs, activeTab, onTabChange, onAddTab, onDeleteTab }) => {
       </div>
 
       {showAddTab && (
+
+            <div className="modal-overlay">
         <div className="addTabModal">
           <h4>Create New Category</h4>
           <input
@@ -88,8 +90,11 @@ const TaskTabs = ({ tabs, activeTab, onTabChange, onAddTab, onDeleteTab }) => {
             <button className="primary-button" onClick={handleAddTab}>Create</button>
           </div>
         </div>
+         </div>
+
       )}
     </div>
+    
   );
 };
 

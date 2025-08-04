@@ -191,30 +191,51 @@ animation: flowingGradient 8s ease-in-out infinite;
 
 /* Rest of your existing modal styles... */
 
+/* components/TaskManager/TaskTabs.module.css */
+
+/* Keep all your existing tab styles (they look great!) */
+
+/* Updated Add Tab Modal Styles */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+  padding: 16px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
 .addTabModal {
   position: fixed;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%) scale(0.95);
-  padding: 24px;
-  border-radius: 16px;
-  z-index: 100;
-  width: 300px;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%);
+  padding: 28px;
+  border-radius: 20px;
+  z-index: 1000;
+  width: 90%;
+  max-width: 400px;
+   background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
   animation: fadeInPop 0.35s ease forwards;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
+  color: #fff;
 }
 
 @keyframes fadeInPop {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.8);
+    transform: translate(-50%, -50%) scale(0.9);
   }
   to {
     opacity: 1;
@@ -224,30 +245,38 @@ animation: flowingGradient 8s ease-in-out infinite;
 
 .addTabModal h4 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.3rem;
   color: white;
   text-align: center;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  font-weight: 600;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 /* Input Fields */
 .addTabModal input,
 .addTabModal select {
   width: 100%;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   color: white;
-  font-size: 0.95rem;
-  transition: 0.2s ease;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+.addTabModal input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .addTabModal input:focus,
 .addTabModal select:focus {
   outline: none;
-  border-color: rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: #FFD700;
+  box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.2);
+  background: rgba(255, 255, 255, 0.25);
 }
 
 /* Tab Options Row */
@@ -255,13 +284,14 @@ animation: flowingGradient 8s ease-in-out infinite;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 
 .tabOptionsRow label {
-  font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.9);
   flex: 1;
+  font-weight: 500;
 }
 
 .tabOptionsRow input[type="color"] {
@@ -271,28 +301,102 @@ animation: flowingGradient 8s ease-in-out infinite;
   background: none;
   cursor: pointer;
   flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  transition: transform 0.3s ease;
 }
 
-/* Buttons (optional if you have Save/Cancel buttons) */
+.tabOptionsRow input[type="color"]:hover {
+  transform: scale(1.05);
+}
+
+.tabOptionsRow input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+.tabOptionsRow input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* Buttons */
 .modalButtons {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: 8px;
+  gap: 12px;
+  margin-top: 12px;
 }
 
 .modalButtons button {
-  padding: 8px 14px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-weight: 500;
   cursor: pointer;
-  transition: 0.3s ease;
+  transition: all 0.3s ease;
 }
 
-.modalButtons button:hover {
-  background: rgba(255, 255, 255, 0.2);
-    box-shadow: 0 12px 32px rgba(2, 2, 2, 0.35);
+.modalButtons button:first-child {
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
 
+.modalButtons button:first-child:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.modalButtons button:last-child {
+  background: linear-gradient(135deg, #FFD700, #FFA500);
+  color: #222;
+  border: none;
+  font-weight: 600;
+  box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+}
+
+.modalButtons button:last-child:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 215, 0, 0.4);
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 500px) {
+  .addTabModal {
+    padding: 20px;
+    border-radius: 16px;
+    width: 95%;
+  }
+  
+  .addTabModal h4 {
+    font-size: 1.2rem;
+  }
+  
+  .addTabModal input,
+  .addTabModal select {
+    padding: 10px 14px;
+    font-size: 0.95rem;
+  }
+  
+  .tabOptionsRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  
+  .tabOptionsRow input[type="color"] {
+    width: 40px;
+    height: 40px;
+    align-self: center;
+  }
+  
+  .modalButtons {
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+  
+  .modalButtons button {
+    width: 100%;
+    padding: 12px;
+  }
 }

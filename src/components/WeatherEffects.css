@@ -32,15 +32,46 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background: radial-gradient(ellipse at center, rgba(255, 217, 0, 0.3), transparent 70%);
+  background: radial-gradient(ellipse at center, rgba(255, 217, 0, 0.1), transparent 70%);
   pointer-events: none;
   z-index: 10;
-  animation: pulse 7s ease-in-out infinite;
+  animation: pulse 10s ease-in-out infinite;
+}
+
+.sun-rays {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 20vmin;
+  height: 20vmin;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.sun-ray {
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  width: 2px;
+  height: 10vmin;
+  background: rgba(255, 217, 0, 0.1);
+  transform-origin: bottom center;
+  animation: ray-pulse 5s ease-in-out infinite alternate;
+}
+
+.sun-ray:nth-child(2n) {
+  animation-delay: 1s;
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 0.2; }
-  50% { opacity: 0.4; }
+  0%, 100% { opacity: 0.1; }
+  50% { opacity: 0.2; }
+}
+
+@keyframes ray-pulse {
+  0%, 100% { opacity: 0.1; height: 8vmin; }
+  50% { opacity: 0.2; height: 12vmin; }
 }
 
 /* 🌬 WIND EFFECT */
@@ -56,36 +87,138 @@
 }
 
 .wind-leaf {
-  position: absolute;
-  top: -30px;
+  background: rgba(255, 255, 255, 0.4); /* increased */
   width: 20px;
-  height: 20px;
-  background: rgba(255, 255, 255, 0.2);
+  height: 5px;
   border-radius: 50%;
   animation: drift linear infinite;
+  transform: rotate(20deg);
+  box-shadow: 0 0 5px rgba(255,255,255,0.1);
 }
+
+.wind-line {
+  position: absolute;
+  top: -10px;
+  width: 80px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  animation: wind-line-move 6s linear infinite;
+}
+
+@keyframes wind-line-move {
+  to {
+    transform: translateX(100vw);
+  }
+}
+
 
 @keyframes drift {
   to {
     transform: translate(100vw, 120vh) rotate(360deg);
   }
 }
+
+/* ❄️ SNOW EFFECT */
+.snow-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.snowflake {
+  position: absolute;
+  top: -10px;
+  width: 6px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  animation: snow-fall linear infinite;
+  filter: blur(0.5px);
+}
+
+@keyframes snow-fall {
+  to {
+    transform: translateY(110vh) translateX(10vw);
+  }
+}
+
+/* ☁️ CLOUDY EFFECT */
+.cloudy-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.cloud-puff {
+  position: absolute;
+  top: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 50%;
+  filter: blur(10px);
+  animation: cloudy-drift linear infinite;
+}
+
+@keyframes cloudy-drift {
+  to {
+    transform: translateX(30vw);
+    opacity: 0;
+  }
+}
+
+
+/* 🌫 FOG EFFECT */
+.fog-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.fog-cloud {
+  position: absolute;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  filter: blur(20px);
+  animation: fog-drift linear infinite;
+}
+
+@keyframes fog-drift {
+  to {
+    transform: translateX(20vw);
+    opacity: 0;
+  }
+}
+
 .fog-blur-layer {
   position: fixed;
   width: 100vw;
   height: 100vh;
   z-index: 5;
   pointer-events: none;
-  backdrop-filter: blur(2px);         /* Softer blur */
+  backdrop-filter: blur(2px);
   opacity: 0;
   transition: opacity 1s ease, backdrop-filter 1s ease;
 }
 
 .blurred {
   opacity: 1;
-  backdrop-filter: blur(2px);        /* Subtle blur */
+  backdrop-filter: blur(2px);
 }
-
 
 .weather-layer {
   position: fixed;
@@ -107,4 +240,73 @@
 .weather-layer.fade-out {
   opacity: 0;
   pointer-events: none;
+}
+
+
+
+/* src/components/WeatherDisplay.css */
+.weather-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: white;
+  padding: 6px;
+  
+  user-select: none;
+}
+
+.weather-icon {
+  font-size: 1.2rem;
+}
+.weather-info {
+  display: flex;
+  gap: 5px;
+}
+
+.weather-text {
+  font-weight: 500;
+}
+
+
+.location-text {
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+
+.temperature {
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+
+@media (max-width: 600px) {
+
+
+
+
+.weather-icon {
+  font-size: 1rem;
+}
+.weather-info {
+  display: flex;
+  gap: 1px;
+
+}
+
+.weather-text {
+  font-weight: 500;
+}
+
+
+.location-text {
+  font-size: 0rem;
+  opacity: 0.8;
+}
+
+.temperature {
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
 }

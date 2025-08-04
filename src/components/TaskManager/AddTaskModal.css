@@ -1,44 +1,80 @@
+/* AddTaskModal.css */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.5);
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 999;
   padding: 16px;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
+.modal-overlay::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  backdrop-filter: blur(8px);
+  background-color: rgba(0, 0, 0, 0.2);
+  z-index: -1;
+}
 .modal-container {
   width: 100%;
-  max-width: 520px;
+  max-width: 500px;
   padding: 28px;
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
   animation: fadeIn 0.3s ease;
   transition: all 0.3s ease;
-  color: white;
+  color: #333;
+  max-height: 90vh;
+  overflow: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  display: flex;
+  flex-direction: column;
+  
+}
+
+.modal-body {
+  overflow-y: auto;
+  padding-top: 8px;
+  padding-right: 4px;
 }
 
 .modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
+
 
 .modal-header h3 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.5rem;
   font-weight: 600;
-  color: #ffffff;
-  text-shadow: 0 0 2px rgba(255, 255, 255, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.modal-body {
+  overflow-y: auto;
+  padding-top: 8px;
+  padding-right: 4px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .close-button {
@@ -52,55 +88,61 @@
 
 .close-button:hover {
   color: #fff;
-  transform: rotate(90deg);
 }
 
+
 .form-group {
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .form-group label {
-  display: block;
-  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
   font-size: 0.95rem;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .form-group input,
 .form-group textarea,
 .form-group select {
   width: 100%;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: white;
-  font-size: 0.95rem;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #fff;
+  font-size: 1rem;
   outline: none;
-  transition: border 0.2s ease;
+  transition: all 0.3s ease;
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .form-group input:focus,
 .form-group textarea:focus,
 .form-group select:focus {
-  border-color: var(--primary-color, #6366f1);
+  border-color: #FFD700;
+  box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.2);
 }
 
 .form-group textarea {
   resize: vertical;
-  min-height: 90px;
+  min-height: 100px;
 }
 
 .form-row {
   display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 16px;
 }
 
 .form-row .form-group {
   flex: 1;
-  min-width: 47%;
 }
 
 .modal-actions {
@@ -111,107 +153,113 @@
 }
 
 .primary-button {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  color: white;
-  padding: 10px 20px;
+  background: linear-gradient(135deg, #FFD700, #FFA500);
+  color: #222;
+  padding: 12px 24px;
   border: none;
   border-radius: 12px;
   cursor: pointer;
-  font-weight: 500;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
 }
 
 .primary-button:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 6px 20px rgba(255, 215, 0, 0.4);
+}
+
+.primary-button:active {
+  transform: translateY(0);
 }
 
 .secondary-button {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  padding: 10px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: #fff;
+  padding: 12px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 12px;
   cursor: pointer;
   font-weight: 500;
-  transition: background 0.2s ease;
+  transition: all 0.3s ease;
 }
 
 .secondary-button:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 @keyframes fadeIn {
   from {
-    transform: translateY(10px);
     opacity: 0;
+    transform: translateY(20px);
   }
   to {
-    transform: translateY(0);
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
-/* Responsive Adjustments */
+/* Mobile Responsiveness */
 @media (max-width: 600px) {
   .modal-container {
-    max-width: 100%;
-    padding: 16px 14px;
+    padding: 20px;
     border-radius: 16px;
-    max-height: 90vh;
-    overflow-y: auto;
-  }
+    max-height: 85vh;
+      margin-bottom: 10%;
 
+  }
+  
   .modal-header {
+    margin-bottom: 20px;
+  }
+  
+  .modal-header h3 {
+    font-size: 1.3rem;
+  }
+  
+  .form-group {
     margin-bottom: 16px;
   }
-
-  .modal-header h3 {
-    font-size: 1rem;
-    font-weight: 500;
-  }
-
-  .close-button {
-    font-size: 1.25rem;
-  }
-
-  .form-group {
-    margin-bottom: 12px;
-  }
-
-  .form-group label {
-    font-size: 0.85rem;
-    margin-bottom: 4px;
-  }
-
+  
   .form-group input,
   .form-group textarea,
   .form-group select {
-    padding: 8px 10px;
-    font-size: 0.9rem;
-    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.95rem;
   }
-
-  .form-group textarea {
-    min-height: 70px;
-  }
-
+  
   .form-row {
     flex-direction: column;
-    gap: 10px;
+    gap: 16px;
   }
-
+  
   .modal-actions {
-    flex-direction: column;
-    margin-top: 16px;
+    flex-direction: column-reverse;
     gap: 10px;
   }
-
+  
   .primary-button,
   .secondary-button {
     width: 100%;
-    padding: 10px;
-    font-size: 0.95rem;
-    border-radius: 10px;
+    padding: 12px;
   }
+}
+
+/* Scrollbar styling for modal */
+.modal-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-container::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.modal-container::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 10px;
+}
+
+.modal-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
 }

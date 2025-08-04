@@ -368,11 +368,16 @@ const deleteTask = async (id) => {
           />
         )}
 
-        {filteredTasks.length > 0 && (
-          <button className="floating-btn" onClick={() => setShowModal(true)}>
-            <FiPlus size={24} />
-          </button>
-        )}
+        {filteredTasks.length > 0 && !showModal && (
+  <button 
+    className="floating-btn pulse-anim" 
+    onClick={() => setShowModal(true)}
+    aria-label="Add Task" 
+  >
+    +
+  </button>
+)}
+
 
         {showModal && (
           <AddTaskModal

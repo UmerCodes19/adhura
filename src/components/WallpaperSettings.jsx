@@ -1,50 +1,58 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import './WallpaperSettings.css';
 import { db } from '../firebase';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
-import axios from 'axios';
+import Loader from './Loader'; // Your custom loader component
 import morning from '../assets/wallpapers/morning2.jpeg';
 import afternoon from '../assets/wallpapers/afternoon2.jpeg';
 import evening from '../assets/wallpapers/evening2.jpeg';
 import night from '../assets/wallpapers/night.jpeg';
 
-const WallpaperSettings = ({ onWallpaperSelect }) => {
+const WallpaperSettings = React.memo(({ onWallpaperSelect }) => {
   const [mode, setMode] = useState('default');
   const [personalImages, setPersonalImages] = useState([]);
   const [selectedWallpaper, setSelectedWallpaper] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [defaultImagesLoaded, setDefaultImagesLoaded] = useState(false);
+  const [firebaseDataLoaded, setFirebaseDataLoaded] = useState(false);
 
-  const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
-  const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-  const CLOUDINARY_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
+  const defaultWallpapers = useMemo(() => [
+    { name: 'Morning', url: morning, id: 'morning' },
+    { name: 'Afternoon', url: afternoon, id: 'afternoon' },
+    { name: 'Evening', url: evening, id: 'evening' },
+    { name: 'Night', url: night, id: 'night' }
+  ], []);
 
+  // Preload default images and track when they're loaded
   useEffect(() => {
-    if (!CLOUDINARY_UPLOAD_PRESET || !CLOUDINARY_CLOUD_NAME) {
-      console.warn('Cloudinary config missing!');
-    } else {
-      console.log({
-        cloudName: CLOUDINARY_CLOUD_NAME,
-        preset: CLOUDINARY_UPLOAD_PRESET
-      });
-    }
-  }, []);
+    let loadedCount = 0;
+    const totalImages = defaultWallpapers.length;
+    
+    const handleImageLoad = () => {
+      loadedCount++;
+      if (loadedCount === totalImages) {
+        setDefaultImagesLoaded(true);
+      }
+    };
 
-   const defaultWallpapers = [
-  { name: 'Morning', url: morning, id: 'morning' },
-  { name: 'Afternoon', url: afternoon, id: 'afternoon' },
-  { name: 'Evening', url: evening, id: 'evening' },
-  { name: 'Night', url: night, id: 'night' }
-];
+    defaultWallpapers.forEach(wp => {
+      const img = new Image();
+      img.src = wp.url;
+      img.onload = handleImageLoad;
+      img.onerror = handleImageLoad; // Also count as loaded if error occurs
+    });
+  }, [defaultWallpapers]);
 
-
-
+  // Load Firebase data
   useEffect(() => {
     const fetchWallpapers = async () => {
       const user = getAuth().currentUser;
-      if (!user) return;
+      if (!user) {
+        setFirebaseDataLoaded(true);
+        return;
+      }
 
-      setLoading(true);
       try {
         const userRef = doc(db, 'users', user.uid);
         const docSnap = await getDoc(userRef);
@@ -52,27 +60,28 @@ const WallpaperSettings = ({ onWallpaperSelect }) => {
         if (docSnap.exists()) {
           const data = docSnap.data();
           setPersonalImages(data.wallpapers || []);
-            const isDefault = defaultWallpapers.some(wp => wp.url === data.selectedWallpaper);
           setSelectedWallpaper(data.selectedWallpaper || null);
 
           if (data.selectedWallpaper) {
             onWallpaperSelect(data.selectedWallpaper);
           }
-        } else {
-          await setDoc(userRef, {
-            wallpapers: [],
-            selectedWallpaper: null
-          });
         }
       } catch (error) {
         console.error("Error fetching wallpapers:", error);
       } finally {
-        setLoading(false);
+        setFirebaseDataLoaded(true);
       }
     };
 
     fetchWallpapers();
   }, [onWallpaperSelect]);
+
+  // Determine when everything is loaded
+  useEffect(() => {
+    if (defaultImagesLoaded && firebaseDataLoaded) {
+      setIsLoading(false);
+    }
+  }, [defaultImagesLoaded, firebaseDataLoaded]);
 
   const handleImageUpload = async (e) => {
     const files = Array.from(e.target.files);
@@ -161,11 +170,24 @@ const WallpaperSettings = ({ onWallpaperSelect }) => {
     }
   };
 
+ if (isLoading) {
+    return (
+      <div className="wallpaper-settings-loading">
+        <Loader /> {/* Your custom loader component */}
+        <p>Loading wallpapers...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="wallpaper-settings">
       <div className="wallpaper-options">
-        <button onClick={() => setMode('default')} className={mode === 'default' ? 'active' : ''}>Default</button>
-        <button onClick={() => setMode('personal')} className={mode === 'personal' ? 'active' : ''}>Personal</button>
+        <button onClick={() => setMode('default')} className={mode === 'default' ? 'active' : ''}>
+          Default
+        </button>
+        <button onClick={() => setMode('personal')} className={mode === 'personal' ? 'active' : ''}>
+          Personal
+        </button>
       </div>
 
       {mode === 'default' && (
@@ -181,6 +203,7 @@ const WallpaperSettings = ({ onWallpaperSelect }) => {
                 <img 
                   src={wallpaper.url} 
                   alt={wallpaper.name}
+                  loading="lazy"
                   onError={(e) => {
                     e.target.onerror = null;
                     e.target.src = 'fallback-image-url.jpg';
@@ -218,6 +241,6 @@ const WallpaperSettings = ({ onWallpaperSelect }) => {
       )}
     </div>
   );
-};
+});;
 
 export default WallpaperSettings;

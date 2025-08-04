@@ -1,6 +1,6 @@
 // components/TaskManager/AddTaskModal.jsx
 import { useState } from 'react';
-import { FiX, FiCalendar, FiClock, FiFlag } from 'react-icons/fi';
+import { FiX, FiCalendar, FiClock, FiFlag,FiPlus  } from 'react-icons/fi';
 import './AddTaskModal.css'; // normal CSS
 
 const priorityOptions = [
@@ -43,6 +43,8 @@ const AddTaskModal = ({ onClose, onSubmit, tabs }) => {
             <FiX size={20} />
           </button>
         </div>
+
+    <div className="modal-body">
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -110,6 +112,7 @@ const AddTaskModal = ({ onClose, onSubmit, tabs }) => {
             <button type="submit" className="primary-button">Add Task</button>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import QuoteSettings from './QuoteSettings';
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 
 import { auth, provider, signInWithPopup, signOut, db } from '../firebase';
+import WeatherDisplay from './WeatherDisplay';
 
 import { isMobile } from 'react-device-detect';
 import { signInWithRedirect, getRedirectResult } from 'firebase/auth';
@@ -20,7 +21,8 @@ function TopBar({
   setPersonalQuotes,
   visualizerSettings, // 
   setVisualizerSettings, // A
-  handleLogin
+  handleLogin,
+  weather
 }) {
   const [showSettings, setShowSettings] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -124,12 +126,9 @@ useEffect(() => {
   )}
 </div>
       <div className="top-bar">
-<div className="weather-buttons">
-  <button title="Reset" onClick={() => onWeatherChange('none')}>❌</button>
-  <button title="Rain" onClick={() => onWeatherChange('rain')}>🌧️</button>
-  <button title="Sun" onClick={() => onWeatherChange('sun')}>☀️</button>
-  <button title="Wind" onClick={() => onWeatherChange('wind')}>🌬️</button>
-</div>
+
+
+<WeatherDisplay weather={weather}></WeatherDisplay>
 
         
       </div>

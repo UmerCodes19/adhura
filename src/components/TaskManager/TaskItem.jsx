@@ -1,6 +1,7 @@
 import { FiTrash2, FiChevronRight, FiCheck, FiMessageSquare  } from 'react-icons/fi';
 import { useEffect, useState, useRef } from 'react';
 import { askAI } from '../askAgent';// adjust path if needed
+import { marked } from 'marked';
 
 import { toast } from 'react-hot-toast';
 import './TaskItem.css';
@@ -207,10 +208,14 @@ onClick={() => {
         const maxSeconds = 5 * 60 * 60; // 5 hours
         const minSeconds = 60; // 1 minute
         const clamped = Math.max(minSeconds, Math.min(timeLeft || 0, maxSeconds));
-        const fadeRatio = 1 - (clamped - minSeconds) / (maxSeconds - minSeconds); // 0 → 1
-        const redAlpha = fadeRatio * 0.6; // max 0.6 opacity
+        const warningThreshold = 60 * 60; // 1 hour
+const fadeRatio = timeLeft <= warningThreshold ? 1 - (timeLeft / warningThreshold) : 0;
+const redAlpha = Math.min(fadeRatio * 0.6, 0.6); // Clamp to 0.6 max
 
-        return `linear-gradient(to bottom, ${tabColor}22, ${tabColor}22), rgba(239, 68, 68, ${redAlpha.toFixed(3)})`;
+
+const tabAlpha = '22'; // light tint of tab color
+const redTint = `rgba(239, 68, 68, ${redAlpha.toFixed(2)})`;
+return `linear-gradient(to bottom, ${tabColor}${tabAlpha}, ${redTint})`;
       })(),
       '--priority-color': priorityColor,
       '--tab-color': tabColor,
@@ -256,11 +261,10 @@ onClick={() => {
       <div className="chat-messages">
   {chatHistory.map((msg, idx) => (
     <div
-      key={idx}
-      className={msg.role === 'user' ? 'chat-bubble user' : 'chat-bubble ai'}
-    >
-      {msg.content}
-    </div>
+  key={idx}
+  className={msg.role === 'user' ? 'chat-bubble user' : 'chat-bubble ai'}
+  dangerouslySetInnerHTML={{ __html: marked.parse(msg.content) }}
+></div>
   ))}
   {isTyping && (
     <div className="typing-indicator">

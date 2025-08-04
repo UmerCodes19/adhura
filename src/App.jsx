@@ -9,10 +9,9 @@ import TimeCards from './components/TimeCards';
 import WeatherEffects from './components/WeatherEffects';
 import Logo from './components/Logo';
 import BottomTray from './components/BottomTray';
-import Test from './components/Test';
 import { Toaster } from 'react-hot-toast';
 import toast from 'react-hot-toast';
-
+import { getCurrentWeather, interpretWeather } from './components/WeatherService.js';
 
 import { db, auth, provider } from './firebase';
 import {
@@ -33,8 +32,13 @@ import {
 } from 'firebase/auth';
 
 function App() {
-  const [weather, setWeather] = useState(null);
-  const [selectedBg, setSelectedBg] = useState(null);
+ const [weather, setWeather] = useState({
+    effect: 'none',
+    location: 'Loading...',
+    temperature: null
+  });
+  const [weatherLoading, setWeatherLoading] = useState(true);
+    const [selectedBg, setSelectedBg] = useState(null);
   const [quoteMode, setQuoteMode] = useState('default');
   const [personalQuotes, setPersonalQuotes] = useState([]);
 
@@ -52,6 +56,13 @@ function App() {
     
   });
 
+   const requestLocationPermission = () => {
+    navigator.geolocation.getCurrentPosition(
+      () => window.location.reload(), // Refresh if granted
+      () => {}, // Silent if denied again
+      { enableHighAccuracy: true }
+    );
+  };
 
 
      useEffect(() => {
@@ -164,6 +175,68 @@ useEffect(() => {
     setUserId('demo-user');
   };
 
+  useEffect(() => {
+    if (!authChecked) return;
+
+    if (!userId || userId === 'demo-user') {
+      try {
+        const localTasks = JSON.parse(localStorage.getItem('adhura-tasks-local') || '[]');
+        setTasks(localTasks);
+      } catch (err) {
+        console.error("Error loading tasks from localStorage:", err);
+        setTasks([]);
+      }
+    }
+  }, [authChecked, userId]);
+
+
+// Update your weather detection effect:
+// In App.js - update the weather detection useEffect
+useEffect(() => {
+  const detectWeather = async () => {
+    setWeatherLoading(true);
+    try {
+      if (navigator.geolocation) {
+        const permissionStatus = await navigator.permissions?.query({ name: 'geolocation' });
+        
+        if (permissionStatus?.state === 'denied') {
+          throw new Error('Permission permanently denied');
+        }
+
+        const position = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(
+            resolve,
+            reject,
+            { timeout: 10000, maximumAge: 600000 } // 10 sec timeout, 10 min cache
+          );
+        });
+
+        const weatherData = await getCurrentWeather(
+          position.coords.latitude,
+          position.coords.longitude
+        );
+        setWeather(interpretWeather(weatherData));
+      } else {
+        throw new Error('Geolocation not supported');
+      }
+    } catch (error) {
+      console.log("Weather detection error:", error.message);
+      setWeather({
+        effect: 'none',
+        location: 'Allow location access for weather',
+        temperature: null,
+        error: error.message
+      });
+    } finally {
+      setWeatherLoading(false);
+    }
+  };
+
+  detectWeather();
+  const interval = setInterval(detectWeather, 1800000); // 30 min refresh
+  return () => clearInterval(interval);
+}, []);
+
   // ⏳ Show loading screen while auth is unresolved
   if (!authChecked) {
     return (
@@ -172,6 +245,8 @@ useEffect(() => {
       </div>
     );
   }
+
+  
 
   // ✅ Main render
   return (
@@ -202,7 +277,10 @@ useEffect(() => {
         user={user}
         visualizerSettings={visualizerSettings}
     setVisualizerSettings={setVisualizerSettings}
+    weather={weather}
+    weatherLoading={weatherLoading}
       />
+
 
       <TimeCards />
 

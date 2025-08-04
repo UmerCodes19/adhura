@@ -65,37 +65,59 @@
   position: fixed;
   bottom: 80px;
   right: 24px;
-  background: rgba(255, 234, 0, 0.5); /* glassy yellow */
-  border: 1px solid rgba(255, 235, 0, 0.9);
+  background: #ffeb3b;
+  border: none;
+  color: #333;
   border-radius: 50%;
-  width: 56px; /* smaller size */
-  height: 56px;
+  width: 64px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffeb00;
-  font-size: 1.2rem;
+  font-size: 28px;
   cursor: pointer;
-  backdrop-filter: blur(50px);
-  -webkit-backdrop-filter: blur(50px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
-  z-index: 9999;
-  transition: all 0.25s ease;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  z-index: 1000;
+  transition: transform 0.2s ease, background 0.3s ease;
+  backdrop-filter: blur(16px);
 }
 
 .floating-btn:hover {
-  background: rgba(255, 255, 0, 0.6);
-  transform: scale(1.05);
+  transform: scale(1.1);
+  background: #fff176;
 }
 
+.floating-btn:active {
+  transform: scale(0.95);
+}
 
+/* Pulsing animation for attention */
+.pulse-anim {
+  animation: pulse 2s infinite;
+}
 
-@media (max-width: 768px) {
-  .floating-btn {
-    bottom: 90px;
-    right: 20px;
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 235, 59, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(255, 235, 59, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 235, 59, 0);
   }
 }
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .floating-btn {
+    width: 56px;
+    height: 56px;
+    bottom: 72px;
+    right: 16px;
+  }
+}
+
 
 .loading-container {
   display: flex;
