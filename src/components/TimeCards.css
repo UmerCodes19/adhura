@@ -6,7 +6,8 @@
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 4px;
   z-index: 25;
 }
 
@@ -15,22 +16,54 @@
   backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
-  padding: 14px 20px;
-  color: white;
+  color: #fcb900;
+
   text-align: center;
   font-family: 'DM Mono', monospace;
-  min-width: 64px;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   perspective: 200px;
+  position: relative;
+}
+
+
+.time-card:hover {
+  transform: scale(1.08); /* Bubble pop */
+  box-shadow: 0 0 18px rgba(252, 185, 0, 0.6), 0 4px 16px rgba(0, 0, 0, 0.3); /* Outer glow + depth */
+  background: rgba(255, 255, 255, 0.12); /* Slightly brighter on hover */
+}
+/* Different sizes for different time units */
+.time-card.hours {
+  padding: 18px 24px;
+  min-width: 80px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.time-card.minutes {
+  padding: 16px 20px;
+  min-width: 72px;
+}
+
+.time-card.seconds {
+  padding: 14px 18px;
+  min-width: 68px;
+  
+}
+
+.time-card.milliseconds {
+  padding: 12px 16px;
+  min-width: 60px;
 }
 
 .time-card label {
   font-size: 0.7rem;
-  opacity: 0.6;
+  opacity: 1;
   letter-spacing: 0.5px;
   display: block;
   margin-bottom: 2px;
+  color:white;
+  
 }
 
 .time-card .card-inner {
@@ -39,9 +72,25 @@
   height: 100%;
   transform-style: preserve-3d;
   transition: transform 0.6s;
-  font-size: 1.4rem;
   font-weight: 500;
   height: 1.4em;
+}
+
+/* Different font sizes for different units */
+.time-card.hours .card-inner {
+  font-size: 1.8rem;
+}
+
+.time-card.minutes .card-inner {
+  font-size: 1.6rem;
+}
+
+.time-card.seconds .card-inner {
+  font-size: 1.4rem;
+}
+
+.time-card.milliseconds .card-inner {
+  font-size: 1.2rem;
 }
 
 .time-card.flip .card-inner {
@@ -62,56 +111,123 @@
   transform: rotateX(180deg);
 }
 
-/* Milliseconds styling */
-.time-card:nth-child(4) .card-front,
-.time-card:nth-child(4) .card-back {
-  font-size: 1.2rem;
+.time-separator {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1.8rem;
+  font-weight: 200;
+  margin: 0 -4px;
+  position: relative;
+  top: -4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+
 }
 
+.time-separator:last-child {
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 1.6rem;
+  top: -6px;
+}
+
+/* Animation differences */
+.time-card.hours.flip .card-inner {
+  transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.time-card.minutes.flip .card-inner {
+  transition: transform 0.6s cubic-bezier(0.34, 1.46, 0.64, 1);
+}
+
+.time-card.seconds.flip .card-inner {
+  transition: transform 0.4s cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+.time-card.milliseconds.flip .card-inner {
+  transition: transform 0.2s cubic-bezier(0.34, 1.26, 0.64, 1);
+}
+
+
+/* Optional animated inner glow pulse */
+.time-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 8px rgba(252, 185, 0, 0.4);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.time-card:hover::after {
+  opacity: 1;
+}
+
+/* Make glow stronger for hours (hierarchy) */
+.time-card.hours:hover {
+  box-shadow: 0 0 20px rgba(252, 185, 0, 0.8), 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.time-card.minutes:hover {
+  box-shadow: 0 0 16px rgba(252, 185, 0, 0.6), 0 5px 18px rgba(0, 0, 0, 0.3);
+}
+
+.time-card.seconds:hover {
+  box-shadow: 0 0 14px rgba(252, 185, 0, 0.5), 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.time-card.milliseconds:hover {
+  box-shadow: 0 0 12px rgba(252, 185, 0, 0.4), 0 3px 14px rgba(0, 0, 0, 0.2);
+}
+
+/* Mobile styles */
 @media (max-width: 600px) {
   .time-cards {
     top: 130px;
-    gap: 8px;
+    gap: 2px;
   }
 
-  .time-card {
-    padding: 8px 12px;
-    min-width: 55px;
+  .time-card.hours {
+    padding: 12px 16px;
+    min-width: 64px;
   }
 
-  .time-card .card-inner {
-    font-size: 1.1rem;
-    height: 1.1em;
+  .time-card.minutes {
+    padding: 11px 15px;
+    min-width: 60px;
   }
 
-  .time-card label {
-    font-size: 0.75rem;
+  .time-card.seconds {
+    padding: 10px 14px;
+    min-width: 56px;
   }
 
-  /* Milliseconds styling for mobile */
-  .time-card:nth-child(4) .card-front,
-  .time-card:nth-child(4) .card-back {
-    font-size: 1rem;
-  }
-}
-
-
-@media (max-width: 600px) {
-  .time-cards {
-    top: 130px; /* moved down */
-    gap: 8px;
+  .time-card.milliseconds {
+    padding: 9px 12px;
+    min-width: 50px;
   }
 
-  .time-card {
-    padding: 8px 12px;
-    min-width: 55px;
+  .time-card.hours .card-inner {
+    font-size: 1.4rem;
   }
 
-  .time-card div {
-    font-size: 1.1rem;
+  .time-card.minutes .card-inner {
+    font-size: 1.4rem;
   }
 
-  .time-card label {
-    font-size: 0.75rem;
+  .time-card.seconds .card-inner {
+    font-size: 1.4rem;
+  }
+
+  .time-card.milliseconds .card-inner {
+    font-size: 1.4rem;
+  }
+
+  .time-separator {
+    font-size: 1.4rem;
+    top: -2px;
+  }
+
+  .time-separator:last-child {
+    font-size: 1.2rem;
+    top: -3px;
   }
 }

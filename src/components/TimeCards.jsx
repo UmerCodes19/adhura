@@ -35,28 +35,31 @@ function TimeCards() {
 
   return (
     <div className="time-cards">
-      <div className={`time-card ${hoursChanged ? 'flip' : ''}`}>
+      <div className={`time-card hours ${hoursChanged ? 'flip' : ''}`}>
         <label>Hours</label>
         <div className="card-inner">
           <div className="card-front">{format(prevTime.current.hours || hours)}</div>
           <div className="card-back">{format(hours)}</div>
         </div>
       </div>
-      <div className={`time-card ${minutesChanged ? 'flip' : ''}`}>
+      <div className="time-separator">:</div>
+      <div className={`time-card minutes ${minutesChanged ? 'flip' : ''}`}>
         <label>Minutes</label>
         <div className="card-inner">
           <div className="card-front">{format(prevTime.current.minutes || minutes)}</div>
           <div className="card-back">{format(minutes)}</div>
         </div>
       </div>
-      <div className={`time-card ${secondsChanged ? 'flip' : ''}`}>
+      <div className="time-separator">:</div>
+      <div className={`time-card seconds ${secondsChanged ? 'flip' : ''}`}>
         <label>Seconds</label>
         <div className="card-inner">
           <div className="card-front">{format(prevTime.current.seconds || seconds)}</div>
           <div className="card-back">{format(seconds)}</div>
         </div>
       </div>
-      <div className={`time-card ${msChanged ? 'flip' : ''}`}>
+      <div className="time-separator">.</div>
+      <div className={`time-card milliseconds ${msChanged ? 'flip' : ''}`}>
         <label>ms</label>
         <div className="card-inner">
           <div className="card-front">{String(prevTime.current.milliseconds || milliseconds).padStart(3, '0').slice(0, 1)}</div>

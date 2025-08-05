@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import './WallpaperSettings.css';
 import { db } from '../firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc  } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import Loader from './Loader'; // Your custom loader component
 import morning from '../assets/wallpapers/morning2.jpeg';
 import afternoon from '../assets/wallpapers/afternoon2.jpeg';
 import evening from '../assets/wallpapers/evening2.jpeg';
 import night from '../assets/wallpapers/night.jpeg';
+import axios from 'axios';
 
 const WallpaperSettings = React.memo(({ onWallpaperSelect }) => {
   const [mode, setMode] = useState('default');
@@ -83,49 +84,55 @@ const WallpaperSettings = React.memo(({ onWallpaperSelect }) => {
     }
   }, [defaultImagesLoaded, firebaseDataLoaded]);
 
-  const handleImageUpload = async (e) => {
-    const files = Array.from(e.target.files);
-    if (!files.length) return;
+ const handleImageUpload = async (e) => {
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
 
-    const user = getAuth().currentUser;
-    if (!user) return;
+  const user = getAuth().currentUser;
+  if (!user) return;
 
-    setLoading(true);
-    try {
-      const newUrls = [];
+const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+const CLOUDINARY_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
 
-      for (const file of files) {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+if (!CLOUDINARY_UPLOAD_PRESET || !CLOUDINARY_URL) {
+    console.error("Cloudinary environment variables missing!");
+    return;
+  }
 
-        const response = await axios.post(CLOUDINARY_URL, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
+  setIsLoading(true);
+  try {
+    const newUrls = [];
 
-        newUrls.push(response.data.secure_url);
-      }
+    for (const file of files) {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
 
-      const updated = [...personalImages, ...newUrls];
-      const userRef = doc(db, 'users', user.uid);
-      await updateDoc(userRef, {
-        wallpapers: updated,
-        selectedWallpaper: newUrls[0]
+      const response = await axios.post(CLOUDINARY_URL, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
 
-      setPersonalImages(updated);
-      setSelectedWallpaper(newUrls[0]);
-      onWallpaperSelect(newUrls[0]);
-    } catch (error) {
-      console.error("Upload error details:", {
-        message: error.message,
-        response: error.response?.data,
-        config: error.config
-      });
-    } finally {
-      setLoading(false);
+      newUrls.push(response.data.secure_url);
     }
-  };
+
+    const updated = [...personalImages, ...newUrls];
+    const userRef = doc(db, 'users', user.uid);
+    await updateDoc(userRef, {
+      wallpapers: updated,
+      selectedWallpaper: newUrls[0]
+    });
+
+    setPersonalImages(updated);
+    setSelectedWallpaper(newUrls[0]);
+    onWallpaperSelect(newUrls[0]);
+  } catch (error) {
+    console.error("Upload error details:", error);
+  } finally {
+    setIsLoading(false);
+  }
+};
+
 
   const handleRemove = async (urlToRemove) => {
     const user = getAuth().currentUser;

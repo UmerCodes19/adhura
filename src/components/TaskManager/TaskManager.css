@@ -113,8 +113,9 @@
   .floating-btn {
     width: 56px;
     height: 56px;
-    bottom: 72px;
+    bottom: 89px;
     right: 16px;
+    position: fixed;
   }
 }
 
