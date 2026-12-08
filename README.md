@@ -1,4 +1,6 @@
 <div align="center">
+  <img src="docs/assets/adhura-logo.png" width="120" alt="adhura Logo" />
+
   <h1>adhura</h1>
 
   **An atmospheric, mood-driven productivity workspace — combining a Firebase-synced task manager, context-aware AI assistant, live weather effects, and an interactive audio visualizer.**
@@ -21,6 +23,10 @@
 ## Ambient Workspace
 
 **adhura** turns everyday task tracking into a calm, atmospheric workspace. It pairs time-of-day wallpapers, live geolocation weather overlays, and reactive audio visuals with a structured task manager and an inline AI assistant.
+
+<div align="center">
+  <img src="docs/assets/adhura-preview.png" alt="adhura Workspace Preview" width="800" />
+</div>
 
 ---
 
